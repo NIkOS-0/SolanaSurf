@@ -1,5 +1,6 @@
 import React from "react";
-import { Text } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../services/runtime";
 import { connectWallet, disconnectWallet } from "../services/wallet";
@@ -9,6 +10,8 @@ import { date, percent } from "../domain/format";
 import {
   Button,
   Card,
+  Disclosure,
+  color,
   ErrorBox,
   Loading,
   Page,
@@ -31,24 +34,47 @@ export function WalletScreen() {
   return (
     <Page>
       <Title
-        eyebrow="WALLET & SETTINGS"
-        title="Your corner of Solana."
-        sub="Sign a message to connect. No transaction or spending permission."
+        title="Wallet"
+        sub={
+          session
+            ? "Manage your holdings and alerts."
+            : "Sign a message in your wallet to connect."
+        }
       />
       <Card>
         {session ? (
           <>
-            <T>Connected account</T>
-            <Text selectable style={styles.muted}>
-              {session.pubkey}
-            </Text>
-            <T muted>Session expires {date(session.expires_at)}</T>
-            <Button
-              title="Disconnect wallet"
-              secondary
-              busy={disconnect.isPending}
-              onPress={() => disconnect.mutate()}
-            />
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+            >
+              <View
+                style={{
+                  padding: 12,
+                  borderRadius: 16,
+                  backgroundColor: "#233C33",
+                }}
+              >
+                <Ionicons name="wallet-outline" color={color.mint} size={24} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T muted>Connected account</T>
+                <Text style={styles.h2}>
+                  {session.pubkey.slice(0, 6)}…{session.pubkey.slice(-6)}
+                </Text>
+              </View>
+            </View>
+            <Disclosure title="Account details">
+              <Text selectable style={styles.muted}>
+                {session.pubkey}
+              </Text>
+              <T muted>Session expires {date(session.expires_at)}</T>
+              <Button
+                title="Disconnect wallet"
+                secondary
+                busy={disconnect.isPending}
+                onPress={() => disconnect.mutate()}
+              />
+            </Disclosure>
           </>
         ) : (
           <>
@@ -152,8 +178,7 @@ export function NotificationsScreen() {
   return (
     <Page>
       <Title
-        eyebrow="INBOX"
-        title="Signals, collected."
+        title="Notifications"
         sub="New matches from your monitoring agents."
       />
       {!session ? (

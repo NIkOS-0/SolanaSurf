@@ -8,6 +8,7 @@ import { Chart } from "../components/Chart";
 import {
   Button,
   Card,
+  Disclosure,
   Chip,
   ErrorBox,
   Loading,
@@ -31,10 +32,27 @@ export function MatchCard({ match: m, asOf }: { match: Match; asOf: string }) {
             {m.name} · {m.dex}
           </T>
         </View>
-        <Text style={{ color: color.mint, fontSize: 22, fontWeight: "600" }}>
-          {percent(m.pattern_similarity)}
-        </Text>
+        <View style={{ alignItems: "flex-end", gap: 1 }}>
+          <Text
+            style={{
+              color: color.mint,
+              fontSize: 28,
+              fontWeight: "700",
+              letterSpacing: -1.1,
+            }}
+          >
+            {percent(m.pattern_similarity ?? m.final_score)}
+          </Text>
+          <T muted>{m.pattern_similarity == null ? "Score" : "Shape match"}</T>
+        </View>
       </Row>
+      {!!m.patterns[0]?.matched_series?.length && (
+        <Chart
+          series={m.patterns[0].matched_series}
+          overlay={m.patterns[0].query_series}
+          height={78}
+        />
+      )}
       <Row>
         <Stat label="Price" value={usd(m.key_metrics.price_usd)} />
         <Stat label="Liquidity" value={usd(m.key_metrics.liquidity_usd)} />
@@ -81,30 +99,19 @@ export function ResultsScreen() {
         <View style={{ gap: 18, marginBottom: 18 }}>
           <Title
             eyebrow="SEARCH RESULTS"
-            title={`${r.matches.length} matches.`}
-            sub="Similarity measures shape agreement, not the chance of a price increase."
+            title={`${r.matches.length} ${r.matches.length === 1 ? "match" : "matches"}`}
+            sub={`${stale(r.universe_as_of) ? "Older snapshot" : "Snapshot"} · ${date(r.universe_as_of)}`}
           />
-          {stale(r.universe_as_of) && (
-            <ErrorBox error="This market snapshot is stale." />
-          )}
-          <T muted>
-            {date(r.universe_as_of)} · {r.calls_used} API calls · Core{" "}
-            {r.core_version}
-          </T>
           {r.not_evaluated_budget > 0 && (
-            <T>
-              {r.not_evaluated_budget} pools were not evaluated because of the
-              API budget.
+            <T muted>
+              {r.not_evaluated_budget} pools skipped due to the API budget.
             </T>
           )}
           {r.warnings.map((w, i) => (
-            <T key={i}>{w}</T>
-          ))}
-          <Card>
-            <T muted>
-              {r.stages.map((s) => `${s.name}: ${s.count}`).join(" → ")}
+            <T muted key={i}>
+              {w}
             </T>
-          </Card>
+          ))}
           <Button
             title="Monitor this search"
             onPress={() => {
@@ -127,16 +134,33 @@ export function ResultsScreen() {
       )}
       ListFooterComponent={
         <View style={{ gap: 12, marginTop: 18 }}>
-          {r.exclusions_sample.length > 0 && (
-            <Card>
-              <Text style={styles.h2}>Why other pools were excluded</Text>
-              {r.exclusions_sample.map((e, i) => (
-                <T muted key={i}>
-                  {e.symbol}: {e.reason}
-                </T>
-              ))}
-            </Card>
-          )}
+          <Disclosure title="Search details">
+            <T muted>
+              Core {r.core_version} · {r.calls_used} API calls
+            </T>
+            {r.stages.map((stage, i) => (
+              <View
+                key={i}
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                }}
+              >
+                <T muted>{stage.name.replaceAll("_", " ")}</T>
+                <T>{stage.count}</T>
+              </View>
+            ))}
+            {r.exclusions_sample.length > 0 && (
+              <Card>
+                <Text style={styles.h2}>Why other pools were excluded</Text>
+                {r.exclusions_sample.map((e, i) => (
+                  <T muted key={i}>
+                    {e.symbol}: {e.reason}
+                  </T>
+                ))}
+              </Card>
+            )}
+          </Disclosure>
           <T muted>Data: {r.data_sources.join(", ")} · CoinGecko</T>
         </View>
       }
@@ -175,9 +199,7 @@ export function TokenScreen() {
         title={s?.symbol ?? m?.symbol ?? "Pool"}
         sub={s?.name ?? m?.name}
       />
-      <Text selectable style={styles.muted}>
-        {app.poolAddress}
-      </Text>
+
       <Row>
         {(["1m", "5m", "15m", "1h", "4h", "1d"] as Timeframe[]).map((t) => (
           <Chip
@@ -200,9 +222,9 @@ export function TokenScreen() {
       <Card>
         <Text style={styles.h2}>Price history</Text>
         <Chart series={o?.close ?? []} highlight={highlight} />
-        <T muted>
-          Highlighted region: matched window, when visible in this timeframe.
-        </T>
+        {highlight && highlight[1] > highlight[0] && (
+          <T muted>Shaded area · matching window</T>
+        )}
         <Row>
           <Stat label="Price" value={usd(s?.price_usd)} />
           <Stat label="Liquidity" value={usd(s?.liquidity_usd)} />
@@ -218,10 +240,10 @@ export function TokenScreen() {
         <Card key={i}>
           <Text style={styles.h2}>Shape match · {percent(p.similarity)}</Text>
           <Chart series={p.matched_series} overlay={p.query_series} />
-          <T muted>
-            Mint: matched series · Purple: query series. Both normalized by
-            Core.
-          </T>
+          <Row>
+            <Text style={{ color: color.mint }}>━ Market</Text>
+            <Text style={{ color: color.purple }}>┄ Query</Text>
+          </Row>
           <T muted>
             {p.matched_start_ts
               ? date(new Date(p.matched_start_ts * 1000).toISOString())
@@ -280,10 +302,12 @@ export function TokenScreen() {
           }}
         />
       )}
-      <T muted>
-        Market data by CoinGecko via Scope Core. Missing values are N/A; market
-        cap is never replaced with FDV.
-      </T>
+      <Disclosure title="Pool address">
+        <Text selectable style={styles.muted}>
+          {app.poolAddress}
+        </Text>
+      </Disclosure>
+      <T muted>Data: CoinGecko</T>
     </Page>
   );
 }

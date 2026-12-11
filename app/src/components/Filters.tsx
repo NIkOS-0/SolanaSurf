@@ -3,7 +3,17 @@ import { Text } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../services/runtime";
 import type { Condition } from "../api/types";
-import { Button, Card, Chip, ErrorBox, Input, Row, T, styles } from "./ui";
+import {
+  Button,
+  Card,
+  Chip,
+  Disclosure,
+  ErrorBox,
+  Input,
+  Row,
+  T,
+  styles,
+} from "./ui";
 export function Filters({
   value,
   onChange,
@@ -22,11 +32,11 @@ export function Filters({
     onChange(value.map((v, i) => (i === index ? { ...v, ...patch } : v)));
   }
   return (
-    <Card>
-      <Row>
-        <Text style={styles.h2}>Conditions</Text>
-        <T muted>Optional · from Core</T>
-      </Row>
+    <Disclosure
+      title={
+        value.length ? `Metric filters · ${value.length}` : "Add metric filters"
+      }
+    >
       <ErrorBox error={catalog.error} />
       {value.map((c, i) => {
         const m = catalog.data?.find((m) => m.id === c.metric);
@@ -115,12 +125,14 @@ export function Filters({
           </Card>
         );
       })}
-      <Button
-        title={open ? "Close metrics" : "＋ Add condition"}
-        secondary
-        onPress={() => setOpen(!open)}
-      />
-      {open && (
+      {value.length > 0 && (
+        <Button
+          title={open ? "Close metrics" : "＋ Add condition"}
+          secondary
+          onPress={() => setOpen(!open)}
+        />
+      )}
+      {(open || !value.length) && (
         <>
           <Input
             accessibilityLabel="Find a metric"
@@ -159,6 +171,6 @@ export function Filters({
             ))}
         </>
       )}
-    </Card>
+    </Disclosure>
   );
 }

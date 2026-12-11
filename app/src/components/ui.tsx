@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   ActivityIndicator,
   Pressable,
@@ -10,17 +11,17 @@ import {
   type TextInputProps,
 } from "react-native";
 export const color = {
-  bg: "#080D15",
-  panel: "#111B29",
-  border: "#233246",
-  text: "#ECF3F8",
-  muted: "#8B9DB3",
-  mint: "#64F3CE",
-  purple: "#AA8BFA",
+  bg: "#0C1010",
+  panel: "#161C1B",
+  border: "#303936",
+  text: "#F2F4ED",
+  muted: "#A6B3AC",
+  mint: "#94F2D2",
+  purple: "#C5ACFF",
   danger: "#FF9A9F",
 };
 export const styles = StyleSheet.create({
-  page: { padding: 22, paddingBottom: 40, gap: 20 },
+  page: { padding: 20, paddingBottom: 36, gap: 16 },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -31,23 +32,28 @@ export const styles = StyleSheet.create({
     backgroundColor: color.panel,
     borderWidth: 1,
     borderColor: color.border,
-    borderRadius: 20,
+    borderRadius: 18,
     padding: 18,
     gap: 12,
   },
   h1: {
     color: color.text,
-    fontSize: 34,
+    fontSize: 38,
     fontWeight: "700",
-    letterSpacing: -1.2,
+    letterSpacing: -1.7,
   },
-  h2: { color: color.text, fontSize: 20, fontWeight: "600" },
+  h2: {
+    color: color.text,
+    fontSize: 19,
+    fontWeight: "700",
+    letterSpacing: -0.45,
+  },
   text: { color: color.text, fontSize: 15, lineHeight: 22 },
   muted: { color: color.muted, fontSize: 13, lineHeight: 20 },
   label: {
     color: color.mint,
     fontSize: 11,
-    letterSpacing: 2,
+    letterSpacing: 1.2,
     fontWeight: "700",
   },
   input: {
@@ -63,7 +69,7 @@ export const styles = StyleSheet.create({
   button: {
     minHeight: 48,
     backgroundColor: color.mint,
-    borderRadius: 13,
+    borderRadius: 24,
     paddingHorizontal: 17,
     justifyContent: "center",
     alignItems: "center",
@@ -74,7 +80,8 @@ export const styles = StyleSheet.create({
     borderColor: color.border,
     borderRadius: 10,
     paddingHorizontal: 13,
-    paddingVertical: 11,
+    minHeight: 44,
+    justifyContent: "center",
   },
   error: { color: color.danger, fontSize: 14, lineHeight: 21 },
 });
@@ -92,6 +99,7 @@ export const Row = ({ children }: React.PropsWithChildren) => (
 );
 export const Page = ({ children }: React.PropsWithChildren) => (
   <ScrollView
+    showsVerticalScrollIndicator={false}
     keyboardShouldPersistTaps="handled"
     contentContainerStyle={styles.page}
   >
@@ -103,13 +111,15 @@ export const Title = ({
   title,
   sub,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   sub?: string;
 }) => (
   <View style={{ gap: 9 }}>
-    <Text style={styles.label}>{eyebrow}</Text>
-    <Text style={styles.h1}>{title}</Text>
+    {eyebrow && <Text style={styles.label}>{eyebrow}</Text>}
+    <Text accessibilityRole="header" style={styles.h1}>
+      {title}
+    </Text>
     {sub && <T muted>{sub}</T>}
   </View>
 );
@@ -133,7 +143,11 @@ export const Button = ({
     onPress={onPress}
     style={({ pressed }) => [
       styles.button,
-      secondary && { backgroundColor: color.border },
+      secondary && {
+        backgroundColor: "#232C29",
+        borderWidth: 1,
+        borderColor: color.border,
+      },
       (disabled || busy) && { opacity: 0.45 },
       pressed && { opacity: 0.7 },
     ]}
@@ -195,9 +209,52 @@ export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ minWidth: "43%", flexGrow: 1, gap: 5 }}>
       <T muted>{label}</T>
-      <Text style={{ color: color.text, fontSize: 18, fontWeight: "600" }}>
+      <Text
+        style={{
+          color: color.text,
+          fontSize: 19,
+          fontVariant: ["tabular-nums"],
+          fontWeight: "600",
+        }}
+      >
         {value}
       </Text>
+    </View>
+  );
+}
+
+export function Disclosure({
+  title,
+  children,
+}: React.PropsWithChildren<{ title: string }>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ gap: 10 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 10,
+          minHeight: 44,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderColor: color.border,
+          opacity: pressed ? 0.65 : 1,
+        })}
+      >
+        <Text style={[styles.muted, { flex: 1, fontWeight: "600" }]}>
+          {title}
+        </Text>
+        <Ionicons
+          name={open ? "chevron-up" : "chevron-down"}
+          size={16}
+          color={color.muted}
+        />
+      </Pressable>
+      {open && children}
     </View>
   );
 }

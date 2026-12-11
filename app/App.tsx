@@ -80,6 +80,12 @@ const tabs = [
 function Shell() {
   const app = useApp();
   const Screen = screens[app.page];
+  const activeTab =
+    tabs.find(([page]) => page === app.page)?.[0] ??
+    [...app.history]
+      .reverse()
+      .find((previous) => tabs.some(([page]) => page === previous)) ??
+    "Search";
   useEffect(() => {
     let mounted = true;
     let unsubscribe = () => {};
@@ -110,11 +116,11 @@ function Shell() {
       <View
         style={{
           paddingHorizontal: 22,
-          paddingVertical: 14,
+          paddingVertical: 6,
           flexDirection: "row",
           justifyContent: "space-between",
           alignItems: "center",
-          borderBottomWidth: 1,
+          borderBottomWidth: 0,
           borderColor: color.border,
         }}
       >
@@ -128,23 +134,35 @@ function Shell() {
             flexDirection: "row",
             gap: 10,
             alignItems: "center",
-            minHeight: 40,
+            minHeight: 44,
           }}
         >
           <Ionicons
-            name={app.history.length ? "arrow-back" : "water-outline"}
+            name={app.history.length ? "arrow-back" : "pulse"}
             color={color.mint}
-            size={24}
+            size={27}
           />
-          <Text style={{ color: color.text, fontSize: 18, fontWeight: "700" }}>
-            surf<Text style={{ color: color.mint }}> /</Text>
+          <Text
+            style={{
+              color: color.text,
+              fontSize: 25,
+              letterSpacing: -1.6,
+              fontStyle: "italic",
+              fontWeight: "900",
+            }}
+          >
+            Surf
           </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Notifications"
           onPress={() => app.go("Notifications")}
-          style={{ padding: 10 }}
+          style={{
+            padding: 11,
+            borderRadius: 24,
+            backgroundColor: color.panel,
+          }}
         >
           <Ionicons name="notifications-outline" color={color.text} size={22} />
         </Pressable>
@@ -157,15 +175,15 @@ function Shell() {
           flexDirection: "row",
           borderTopWidth: 1,
           borderColor: color.border,
-          paddingTop: 9,
-          paddingBottom: 7,
+          paddingTop: 5,
+          paddingBottom: 3,
         }}
       >
         {tabs.map(([page, icon]) => (
           <Pressable
             key={page}
             accessibilityRole="tab"
-            accessibilityState={{ selected: app.page === page }}
+            accessibilityState={{ selected: activeTab === page }}
             onPress={() => app.set({ page, history: [] })}
             style={{
               flex: 1,
@@ -174,14 +192,23 @@ function Shell() {
               paddingVertical: 5,
             }}
           >
-            <Ionicons
-              name={icon}
-              size={23}
-              color={app.page === page ? color.mint : color.muted}
-            />
+            <View
+              style={{
+                borderRadius: 16,
+                paddingHorizontal: 15,
+                paddingVertical: 3,
+                backgroundColor: activeTab === page ? "#203830" : "transparent",
+              }}
+            >
+              <Ionicons
+                name={icon}
+                size={21}
+                color={activeTab === page ? color.mint : color.muted}
+              />
+            </View>
             <Text
               style={{
-                color: app.page === page ? color.mint : color.muted,
+                color: activeTab === page ? color.mint : color.muted,
                 fontSize: 11,
               }}
             >

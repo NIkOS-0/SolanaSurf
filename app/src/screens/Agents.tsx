@@ -9,7 +9,9 @@ import { date } from "../domain/format";
 import {
   Button,
   Card,
+  Disclosure,
   Chip,
+  color,
   ErrorBox,
   Input,
   Loading,
@@ -19,12 +21,13 @@ import {
   Title,
   styles,
 } from "../components/ui";
+import { QueryPreview } from "../components/QueryPreview";
 import { useCatalog } from "./Search";
 export function SignInRequired() {
   const app = useApp();
   return (
     <Card>
-      <Text style={styles.h2}>Your wallet is your account.</Text>
+      <Text style={styles.h2}>Connect your wallet</Text>
       <T muted>Connect to save agents and receive private alerts.</T>
       <Button title="Connect wallet" onPress={() => app.go("Wallet")} />
     </Card>
@@ -72,8 +75,7 @@ export function AgentsScreen() {
   return (
     <Page>
       <Title
-        eyebrow="ALWAYS ON"
-        title="Your market agents."
+        title="Agents"
         sub="Server monitoring keeps running when your app is closed."
       />
       {!session ? (
@@ -109,12 +111,22 @@ export function AgentsScreen() {
             <Card key={a.id}>
               <Row>
                 <Text style={styles.h2}>{a.name}</Text>
-                <T muted>{a.active ? "● Active" : "Ⅱ Paused"}</T>
+                <Text
+                  style={{
+                    color: a.active ? color.mint : color.purple,
+                    fontWeight: "600",
+                  }}
+                >
+                  {a.active ? "● Active" : "Ⅱ Paused"}
+                </Text>
               </Row>
               <T muted>
                 Every {a.interval_min} min · Cooldown {a.cooldown_min} min
               </T>
-              <T>{a.last_match_count} last matches</T>
+              <T>
+                {a.last_match_count}{" "}
+                {a.last_match_count === 1 ? "match" : "matches"} at last check
+              </T>
               <T muted>Last check {date(a.last_run_at)}</T>
               <Row>
                 <Button
@@ -199,8 +211,7 @@ export function AgentEditor() {
   return (
     <Page>
       <Title
-        eyebrow={editing ? "EDIT AGENT" : "NEW AGENT"}
-        title="Keep watch for you."
+        title={editing ? "Edit agent" : "New agent"}
         sub={
           app.fromHoldings
             ? "Search limited to a snapshot of your current wallet holdings."
@@ -236,15 +247,21 @@ export function AgentEditor() {
             value={cooldown}
             onChangeText={setCooldown}
           />
-          <T muted>Search conditions</T>
-          <Input
-            accessibilityLabel="Agent query DSL"
-            value={json}
-            onChangeText={setJson}
-            multiline
-            autoCapitalize="none"
-            style={{ minHeight: 230, fontFamily: "monospace", fontSize: 12 }}
+          <QueryPreview
+            json={json}
+            templates={patterns.data ?? []}
+            metrics={metrics.data ?? []}
           />
+          <Disclosure title="Edit query JSON">
+            <Input
+              accessibilityLabel="Agent query DSL"
+              value={json}
+              onChangeText={setJson}
+              multiline
+              autoCapitalize="none"
+              style={{ height: 220, fontFamily: "monospace", fontSize: 12 }}
+            />
+          </Disclosure>
           <ErrorBox
             error={error || save.error || metrics.error || patterns.error}
           />

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { PanResponder, Text, View } from "react-native";
-import Svg, { Line, Polyline } from "react-native-svg";
+import Svg, { Circle, Line, Polyline } from "react-native-svg";
 import type { Point } from "../domain/drawing";
 import { Button, color, Row, styles } from "./ui";
 export function DrawingCanvas({
@@ -42,6 +42,7 @@ export function DrawingCanvas({
       onPanResponderTerminate: () => update(start.current),
     }),
   ).current;
+  const endpoint = points.at(-1);
   return (
     <View style={{ gap: 12 }}>
       <View
@@ -65,6 +66,18 @@ export function DrawingCanvas({
           viewBox="0 0 300 220"
           preserveAspectRatio="none"
         >
+          {[60, 120, 180, 240].map((x) => (
+            <Line
+              key={x}
+              x1={x}
+              x2={x}
+              y1={0}
+              y2={220}
+              stroke={color.border}
+              strokeOpacity={0.55}
+              strokeDasharray="2 6"
+            />
+          ))}
           {[55, 110, 165].map((y) => (
             <Line
               key={y}
@@ -79,9 +92,19 @@ export function DrawingCanvas({
           <Polyline
             points={points.map((p) => `${p.x * 300},${p.y * 220}`).join(" ")}
             stroke={color.mint}
-            strokeWidth={3}
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            strokeLinecap="round"
             fill="none"
           />
+          {endpoint && (
+            <Circle
+              cx={endpoint.x * 300}
+              cy={endpoint.y * 220}
+              r={3.5}
+              fill={color.mint}
+            />
+          )}
         </Svg>
         {points.length === 0 && (
           <Text
