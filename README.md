@@ -7,8 +7,16 @@ SolanaSerf is a native Android app for Solana Seeker and other Android phones. D
 > Built for the CoinGecko × Superteam **Long Tail** hackathon — track **Seeker Mobile Apps**. 🚧 Work in progress.
 
 - **Local ARM64 demo APK:** [install and build instructions](docs/SETUP.md#build-an-installable-apk)
-- **Demo video (≤ 3 min):** _TBD_
+- **Android demo:** [Watch the walkthrough](#android-demo) · [View screenshots](#screenshots)
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
+
+## Android demo
+
+Draw a rising pattern, run the search, and compare the sketch with the UBF / SOL price chart. Core reports 97% shape similarity on the recorded CoinGecko snapshot from December 9, 2026. At 0:43, the walkthrough switches to signing in with Solana Mobile Fake Wallet, creating a five-minute agent, and pausing it.
+
+![Android screen recording of the pattern search, chart comparison, wallet sign-in, and agent controls](docs/demo/walkthrough.gif)
+
+[Full-resolution MP4 · 1 min 32 s · 720 × 1560](docs/demo/Solana-Surf-Android.mp4)
 
 ## Features
 
@@ -38,7 +46,24 @@ See [local setup, Android build and device checks](docs/SETUP.md). The mobile so
 
 ## Screenshots
 
-_TBD: 2–4 screenshots / GIFs_
+| Draw a pattern | Search results | Compare the curves |
+| --- | --- | --- |
+| [![Draw a pattern](docs/demo/screenshots/02-draw.png)](docs/demo/screenshots/02-draw.png) | [![Search results](docs/demo/screenshots/04-results.png)](docs/demo/screenshots/04-results.png) | [![Compare the curves](docs/demo/screenshots/06-overlay.png)](docs/demo/screenshots/06-overlay.png) |
+
+<details>
+<summary>View the other seven screens</summary>
+
+| Home | Review the query | Token details |
+| --- | --- | --- |
+| [![Home](docs/demo/screenshots/01-home.png)](docs/demo/screenshots/01-home.png) | [![Review the query](docs/demo/screenshots/03-review.png)](docs/demo/screenshots/03-review.png) | [![Token details](docs/demo/screenshots/05-token.png)](docs/demo/screenshots/05-token.png) |
+
+| Pattern library | Connected wallet | Active agent |
+| --- | --- | --- |
+| [![Pattern library](docs/demo/screenshots/07-patterns.png)](docs/demo/screenshots/07-patterns.png) | [![Connected wallet](docs/demo/screenshots/08-wallet.png)](docs/demo/screenshots/08-wallet.png) | [![Active agent](docs/demo/screenshots/09-agent.png)](docs/demo/screenshots/09-agent.png) |
+
+<a href="docs/demo/screenshots/10-paused.png"><img src="docs/demo/screenshots/10-paused.png" alt="Paused agent with the Activate control" width="260"></a>
+
+</details>
 
 ## Built during the hackathon
 
