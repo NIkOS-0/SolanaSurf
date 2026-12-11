@@ -6,7 +6,7 @@ SolanaSerf is a native Android app for Solana Seeker and other Android phones. D
 
 > Built for the CoinGecko × Superteam **Long Tail** hackathon — track **Seeker Mobile Apps**. 🚧 Work in progress.
 
-- **APK:** _TBD (GitHub Release)_
+- **Local ARM64 demo APK:** [install and build instructions](docs/SETUP.md#build-an-installable-apk)
 - **Demo video (≤ 3 min):** _TBD_
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
 
@@ -24,32 +24,17 @@ SolanaSerf is a native Android app for Solana Seeker and other Android phones. D
 - `/onchain/pools/megafilter` (Solana) → the universe of tracked pools and all snapshot metrics that agents evaluate every few minutes.
 - `/onchain/networks/solana/pools/{address}/ohlcv/{timeframe}` → indicator conditions and finger-drawn pattern matching.
 - All calls go through our backend, so the API key never ships in the APK. A budget governor shares cached data across all agents.
-- Attribution ("Data: CoinGecko") is on every data screen and in every push.
+- Search and pool views identify the data source. Match notifications include CoinGecko attribution.
 
 ## How Solana Mobile is used
 
 - **Mobile Wallet Adapter:** `authorize` + `signMessages` for sign-in; the backend verifies the ed25519 signature against the wallet's public key.
 - **Wallet holdings:** `getTokenAccountsByOwner` for the SPL Token and Token-2022 programs powers the holdings agent.
-- Scaffolded with the official `npx solana-mobile@latest create` template (Expo / React Native, native Android).
+- Built with Expo and React Native for Android.
 
-## Setup
+## Setup and verification
 
-```bash
-# backend
-cd backend
-python -m venv .venv && . .venv/bin/activate
-pip install -e ../../sol-core -e ".[dev]"   # or: pip install "sol-core @ git+https://github.com/NIkOS-0/sol-core@v0.1.0"
-cp .env.example .env                         # COINGECKO_API_KEY, LLM_*, SOLANA_RPC_URL
-uvicorn serf.app:app --reload
-
-# app
-cd ../app
-npm install
-cp .env.example .env                         # EXPO_PUBLIC_API_URL=http://10.0.2.2:8000/api/v1 for the emulator
-npx expo run:android
-```
-
-To test sign-in on an emulator, install **Fake Wallet** (Solana Mobile docs), or use Phantom/Solflare on a device.
+See [local setup, Android build and device checks](docs/SETUP.md). The mobile source is in `app/`. The Surf API in `backend/` mounts the audited Core router. See the [endpoint inventory](docs/CORE_AUDIT.md) and [changed files](docs/FILES.md).
 
 ## Screenshots
 

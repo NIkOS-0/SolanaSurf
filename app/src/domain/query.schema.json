@@ -1,0 +1,412 @@
+{
+  "$defs": {
+    "Condition": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "condition",
+          "default": "condition",
+          "title": "Kind",
+          "type": "string"
+        },
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "between",
+            "crosses_above",
+            "crosses_below",
+            "increasing",
+            "decreasing"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "value2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value2"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "weight": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": ["metric", "op"],
+      "title": "Condition",
+      "type": "object"
+    },
+    "ConditionGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "group",
+          "default": "group",
+          "title": "Kind",
+          "type": "string"
+        },
+        "op": {
+          "enum": ["AND", "OR", "NOT"],
+          "title": "Op",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Condition"
+              },
+              {
+                "$ref": "#/$defs/ConditionGroup"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": ["op", "items"],
+      "title": "ConditionGroup",
+      "type": "object"
+    },
+    "PatternSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": ["library", "drawn", "token_window"],
+          "title": "Source",
+          "type": "string"
+        },
+        "library_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Library Id"
+        },
+        "points": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 512,
+              "minItems": 8,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Points"
+        },
+        "token_window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenWindowRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "series": {
+          "default": "price",
+          "enum": ["price", "volume"],
+          "title": "Series",
+          "type": "string"
+        },
+        "timeframe": {
+          "default": "15m",
+          "enum": ["1m", "5m", "15m", "1h", "4h", "1d"],
+          "title": "Timeframe",
+          "type": "string"
+        },
+        "window_bars": {
+          "default": 64,
+          "maximum": 256,
+          "minimum": 16,
+          "title": "Window Bars",
+          "type": "integer"
+        },
+        "time_flex": {
+          "default": 0.3,
+          "maximum": 0.75,
+          "minimum": 0,
+          "title": "Time Flex",
+          "type": "number"
+        },
+        "algorithm": {
+          "default": "dtw",
+          "enum": ["dtw", "euclidean", "pearson"],
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "band": {
+          "default": 0.1,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Band",
+          "type": "number"
+        },
+        "min_similarity": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Similarity",
+          "type": "number"
+        },
+        "weight": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Weight",
+          "type": "number"
+        },
+        "invert": {
+          "default": false,
+          "title": "Invert",
+          "type": "boolean"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": ["source"],
+      "title": "PatternSpec",
+      "type": "object"
+    },
+    "Ranking": {
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "default": "final_score",
+          "title": "By",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "order": {
+          "default": "desc",
+          "enum": ["asc", "desc"],
+          "title": "Order",
+          "type": "string"
+        }
+      },
+      "title": "Ranking",
+      "type": "object"
+    },
+    "TokenWindowRef": {
+      "additionalProperties": false,
+      "properties": {
+        "pool_address": {
+          "title": "Pool Address",
+          "type": "string"
+        },
+        "start_ts": {
+          "title": "Start Ts",
+          "type": "integer"
+        },
+        "end_ts": {
+          "title": "End Ts",
+          "type": "integer"
+        }
+      },
+      "required": ["pool_address", "start_ts", "end_ts"],
+      "title": "TokenWindowRef",
+      "type": "object"
+    },
+    "UniverseFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "mints": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mints"
+        },
+        "pool_addresses": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pool Addresses"
+        }
+      },
+      "title": "UniverseFilter",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "network": {
+      "const": "solana",
+      "default": "solana",
+      "title": "Network",
+      "type": "string"
+    },
+    "mode": {
+      "enum": ["analytics", "pattern", "hybrid"],
+      "title": "Mode",
+      "type": "string"
+    },
+    "universe_filter": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UniverseFilter"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "filters": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConditionGroup"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "patterns": {
+      "items": {
+        "$ref": "#/$defs/PatternSpec"
+      },
+      "maxItems": 3,
+      "title": "Patterns",
+      "type": "array"
+    },
+    "ranking": {
+      "$ref": "#/$defs/Ranking"
+    },
+    "missing_data_policy": {
+      "default": "exclude",
+      "enum": ["exclude", "include_unknown"],
+      "title": "Missing Data Policy",
+      "type": "string"
+    },
+    "limit": {
+      "default": 50,
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    }
+  },
+  "required": ["mode"],
+  "title": "Query",
+  "type": "object"
+}

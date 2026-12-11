@@ -34,3 +34,12 @@ app/dist/
 *.apk
 *.aab
 *.log
+
+dist/
+android/
+ios/
+*.sqlite*
+*.db*
+google-services.json
+coverage/
+*.worker.lock

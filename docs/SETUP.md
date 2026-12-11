@@ -1,0 +1,106 @@
+# Solana Surf
+
+Search the Solana pool snapshot by describing token behavior, selecting a library pattern or drawing a shape. Review the query, inspect the evidence for each match and turn the search into a server-side agent. This checkout contains the English Android app and its FastAPI backend. The backend mounts the Scope Core router and shares its market cache and budget across interactive searches and background checks.
+
+## Start the backend
+
+Use Python 3.12+, Git and macOS or Linux. Run from the project root.
+
+```sh
+cd backend
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
+Set `COINGECKO_API_KEY` in `backend/.env` to a CoinGecko Pro key with on-chain access. Text compilation also needs `LLM_API_KEY`, `LLM_MODEL` and an OpenAI-compatible `LLM_BASE_URL`. Configure `SOLANA_RPC_URL` for mainnet holdings. Set `SURF_AUTH_DOMAIN` and `SURF_AUTH_URI` to the identity shown in your wallet’s sign-in prompt. Keep this file on the server.
+
+```sh
+uvicorn surf.app:create_app --factory --workers 1 --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs` for the API. Check `http://127.0.0.1:8000/api/v1/health` for an `ok` status, a fresh timestamp and a positive pool count. A new server loads the snapshot in the background. Keep the server running for agent monitoring. Use a persistent volume for both SQLite files and HTTPS for a remote deployment.
+
+## Run on Android or Seeker
+
+Use Node 24, a JDK supported by Gradle, the Android SDK and an Android device with USB debugging enabled. Open a second terminal in the repository root.
+
+```sh
+cd app
+npm ci
+cp .env.example .env
+```
+
+For the Android emulator use `EXPO_PUBLIC_API_URL=http://10.0.2.2:8000/api/v1`. For a USB-connected Seeker set `EXPO_PUBLIC_API_URL=http://127.0.0.1:8000/api/v1` and run `adb reverse tcp:8000 tcp:8000`. Set `EXPO_PUBLIC_APP_IDENTITY_URI` to your app’s HTTPS identity URL. Local HTTP requires `SURF_ALLOW_CLEARTEXT=1` at prebuild. For a hosted server use its HTTPS URL and disable cleartext.
+
+```sh
+npx expo prebuild --platform android
+npm run android
+```
+
+The development build uses Metro. On subsequent launches run `npm start`. Use a compatible Android wallet to connect and sign the exact message returned by the server. The wallet screen lists positive SPL and Token-2022 balances, including tokens outside the current pool snapshot. To create a holdings agent, review a query and then select **Create agent for my holdings** in Wallet.
+
+## Try a search without service credentials
+
+For a local Android walkthrough, install the backend dependencies above and clone the audited Core repository with its recorded pool snapshot. From the project root run:
+
+```sh
+git clone https://github.com/NIkOS-0/sol-core.git /tmp/surf-demo-core
+git -C /tmp/surf-demo-core checkout cfe8d28fa6b4e7e1477fbe35f5111309421e201164319fabe0e307e55d4c0025
+backend/.venv/bin/python scripts/core-smoke.py /tmp/surf-demo-core --serve
+```
+
+Keep this process running. In a second terminal run `adb reverse tcp:8000 tcp:8000` for a USB device or emulator using a build configured with `http://127.0.0.1:8000/api/v1`. In the app, open **Patterns**, choose **Use pattern**, then **Find matching tokens**. This test server executes the real Core search engine on its recorded dataset. Wallet sessions and agent definitions use a temporary database. Text compilation, scheduled checks and push delivery require the normal backend for this walkthrough.
+
+## Build an installable APK
+
+Set the public API and wallet identity values before building. For a standalone APK with embedded JavaScript, run from the app directory. The local Expo template uses development signing for this demo artifact.
+
+```sh
+npx expo prebuild --platform android
+cd android
+NODE_ENV=production ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+For a signed internal APK, link your own EAS project, set its public build environment, then run `npx eas-cli build --platform android --profile preview`. The `development` profile builds a dev client and the `production` profile builds an AAB. Use your distribution signing credentials for publication.
+
+The local demo artifact is [Solana Surf for ARM64](../artifacts/Solana-Surf-arm64.apk). It contains the JavaScript bundle, uses development signing and connects to `http://127.0.0.1:8000/api/v1`. With the backend running on port 8000, connect the device and run:
+
+```sh
+adb install -r artifacts/Solana-Surf-arm64.apk
+adb reverse tcp:8000 tcp:8000
+```
+
+## Enable push
+
+Register Android package `com.solanasurf.app` in Firebase. Set `GOOGLE_SERVICES_JSON` to its Android configuration file at build time, set `EXPO_PUBLIC_EAS_PROJECT_ID` to your EAS project UUID and configure FCM v1 credentials in that EAS project. Rebuild and install, connect the wallet and tap **Enable push alerts**. A new eligible match adds an inbox entry and queues a device notification. Tapping the notification opens the pool. The server checks Expo receipts and removes tokens reported as `DeviceNotRegistered`. See [Expo Android push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/).
+
+## Verification
+
+The ARM64 release build passed Android Lint and APK v2 signature verification. On an Android 15 emulator, the app loaded Core’s pattern library, executed a search against the recorded snapshot and displayed Results. Solana Mobile Fake Wallet signed the backend challenge. The app opened the authenticated session, created a five-minute agent and paused it. The test wallet reported that the demo identity domain was unverified. Production wallet identity verification requires a domain controlled by the app publisher.
+
+All 23 mobile tests and 17 backend tests passed, alongside TypeScript and Ruff checks. The final npm audit reported 11 moderate dependency findings, zero high and zero critical. The HTTP smoke test returned 10 analytics matches, one drawn match with an overlay and one library match. Core reported 60 pools skipped by the library search budget. Testing on a physical Seeker, live CoinGecko and LLM services, and closed-app push delivery remain pending.
+
+```sh
+cd app
+npm run check
+npm run export:android
+cd ../backend
+.venv/bin/ruff check .
+.venv/bin/pytest -q
+```
+
+Offline tests use isolated databases and test providers. The application startup path uses the real Core provider. For a device acceptance run, compile and execute a text query, draw a shape, compare a returned overlay, sign in and create a five-minute agent. Close the app normally, wait for a new match, tap the alert, inspect the corresponding run and pause the agent. This requires live credentials, a continuously running server and a physical device.
+
+## Behavior and limits
+
+- Core reports a bounded CoinGecko pool snapshot, data coverage and candidates skipped by the OHLCV budget. Missing values are shown as N/A. Pattern similarity measures agreement with the requested shape.
+- Agent checks use one server process. Stale snapshots and exhausted background budgets produce failed checks without alerts. The default cooldown is 30 minutes. Wallet holdings are captured when creating an agent.
+- An alert is created once per newly matching pool, subject to cooldown. Expo ticket receipt confirms handoff to the push provider. End-to-end device delivery depends on FCM and Android. When a send may have succeeded but its acknowledgement is lost, Surf keeps the inbox entry and suppresses an ambiguous retry.
+- Live CoinGecko, LLM, wallet and closed-app push acceptance require configured services. The optional risk scoring and on-chain analytics from the brief are outside this MVP.
+
+[API contracts and endpoint inventory](CORE_AUDIT.md) · [Source file inventory](FILES.md) · [Mobile Wallet Adapter](https://docs.solanamobile.com/react-native/using_mobile_wallet_adapter)
+
+For a repeatable HTTP smoke test using Core’s recorded CoinGecko snapshot, run `backend/.venv/bin/python scripts/core-smoke.py /path/to/sol-core` from the project root. It exercises the actual compiler with a controlled LLM response, executes the compiled query, fetches trading history, and checks drawn and library searches. The recorded snapshot is only used by this test command.
