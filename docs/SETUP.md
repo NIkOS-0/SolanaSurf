@@ -51,7 +51,7 @@ git -C /tmp/surf-demo-core checkout cfe8d28fa6b4e7e1477fbe35f5111309421e20116431
 backend/.venv/bin/python scripts/core-smoke.py /tmp/surf-demo-core --serve
 ```
 
-Keep this process running. In a second terminal run `adb reverse tcp:8000 tcp:8000` for a USB device or emulator using a build configured with `http://127.0.0.1:8000/api/v1`. In the app, open **Patterns**, choose **Use pattern**, then **Find matching tokens**. This test server executes the real Core search engine on its recorded dataset. Wallet sessions and agent definitions use a temporary database. Text compilation, scheduled checks and push delivery require the normal backend for this walkthrough.
+Keep this process running. In a second terminal run `adb reverse tcp:8000 tcp:8000` for a USB device or emulator using a build configured with `http://127.0.0.1:8000/api/v1`. In the app, open **Patterns**, tap a template, review the query, then tap **Find matching tokens**. This test server executes the real Core search engine on its recorded dataset. Wallet sessions and agent definitions use a temporary database. Text compilation, scheduled checks and push delivery require the normal backend for this walkthrough.
 
 ## Build an installable APK
 
@@ -66,7 +66,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 For a signed internal APK, link your own EAS project, set its public build environment, then run `npx eas-cli build --platform android --profile preview`. The `development` profile builds a dev client and the `production` profile builds an AAB. Use your distribution signing credentials for publication.
 
-Download [Solana Surf for ARM64](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.1/Solana-Surf-arm64.apk) from GitHub Releases. It contains the JavaScript bundle, uses development signing and connects to `http://127.0.0.1:8000/api/v1`. With the backend running on port 8000, connect the device and run these commands from the APK download directory:
+Download [Solana Surf for ARM64](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.2/Solana-Surf-arm64.apk) from GitHub Releases. It contains the JavaScript bundle, uses development signing and connects to `http://127.0.0.1:8000/api/v1`. With the backend running on port 8000, connect the device and run these commands from the APK download directory:
 
 ```sh
 adb install -r Solana-Surf-arm64.apk
