@@ -66,10 +66,10 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 For a signed internal APK, link your own EAS project, set its public build environment, then run `npx eas-cli build --platform android --profile preview`. The `development` profile builds a dev client and the `production` profile builds an AAB. Use your distribution signing credentials for publication.
 
-The local demo artifact is [Solana Surf for ARM64](../artifacts/Solana-Surf-arm64.apk). It contains the JavaScript bundle, uses development signing and connects to `http://127.0.0.1:8000/api/v1`. With the backend running on port 8000, connect the device and run:
+Download [Solana Surf for ARM64](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.1/Solana-Surf-arm64.apk) from GitHub Releases. It contains the JavaScript bundle, uses development signing and connects to `http://127.0.0.1:8000/api/v1`. With the backend running on port 8000, connect the device and run these commands from the APK download directory:
 
 ```sh
-adb install -r artifacts/Solana-Surf-arm64.apk
+adb install -r Solana-Surf-arm64.apk
 adb reverse tcp:8000 tcp:8000
 ```
 

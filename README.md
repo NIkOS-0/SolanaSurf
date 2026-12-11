@@ -6,9 +6,17 @@ SolanaSerf is a native Android app for Solana Seeker and other Android phones. D
 
 > Built for the CoinGecko × Superteam **Long Tail** hackathon — track **Seeker Mobile Apps**. 🚧 Work in progress.
 
-- **Local ARM64 demo APK:** [install and build instructions](docs/SETUP.md#build-an-installable-apk)
+- **Solana Seeker:** [Download the ARM64 demo APK](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.1/Solana-Surf-arm64.apk) · [Installation instructions](#install-on-seeker)
 - **Android demo:** [Watch the walkthrough](#android-demo) · [View screenshots](#screenshots)
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
+
+## Install on Seeker
+
+1. Open the APK download link above on your Seeker. Open the downloaded file and tap **Install**. If Android prompts you, allow your browser or file manager to install this app.
+2. Start the [demo backend on your computer](docs/SETUP.md#try-a-search-without-service-credentials). This build connects to `http://127.0.0.1:8000/api/v1`.
+3. Enable USB debugging on the Seeker, connect it to the computer and accept the debugging prompt. Run `adb reverse tcp:8000 tcp:8000` on the computer. Keep USB connected, open **Solana Surf** and choose **Patterns** to try a search.
+
+The demo uses development signing and was tested on an Android 15 ARM64 emulator. The [release notes](https://github.com/NIkOS-0/SolanaSurf/releases/tag/v0.1.0-demo.1) include the APK checksum.
 
 ## Android demo
 
