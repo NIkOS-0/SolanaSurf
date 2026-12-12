@@ -88,7 +88,7 @@ class Push:
                 if ticket["status"] == "ok":
                     with self.store.transaction() as db:
                         db.execute(
-                            "UPDATE deliveries SET state='ticket',ticket=?,next_try=?,attempts=0 WHERE id=?",
+                            "UPDATE deliveries SET state='ticket',ticket=?,next_try=?,attempts=0 WHERE id=? AND state='sending'",
                             (ticket["id"], self.clock() + 15 * 60, row["id"]),
                         )
                 elif ticket.get("details", {}).get("error") == "DeviceNotRegistered":
@@ -105,13 +105,13 @@ class Push:
 
     def update(self, delivery_id, state):
         with self.store.transaction() as db:
-            db.execute("UPDATE deliveries SET state=? WHERE id=?", (state, delivery_id))
+            db.execute("UPDATE deliveries SET state=? WHERE id=? AND state<>'cancelled'", (state, delivery_id))
 
     def retry(self, row, state, delay=None):
         attempts = row["attempts"] + 1
         with self.store.transaction() as db:
             db.execute(
-                "UPDATE deliveries SET state=?,attempts=?,next_try=? WHERE id=?",
+                "UPDATE deliveries SET state=?,attempts=?,next_try=? WHERE id=? AND state<>'cancelled'",
                 (
                     "failed" if attempts >= (90 if state == "ticket" else 10) else state,
                     attempts,

@@ -58,7 +58,7 @@ class Scheduler:
             addresses = {m.pool_address for m in matches}
             previous = set(json.loads(agent["last_matches"]))
             with self.store.transaction() as db:
-                current = db.execute("SELECT active,revision FROM agents WHERE id=?", (agent["id"],)).fetchone()
+                current = db.execute("SELECT active,revision,push_enabled FROM agents WHERE id=?", (agent["id"],)).fetchone()
                 if current is None or not current["active"] or current["revision"] != agent["revision"]:
                     return
                 db.execute(
@@ -92,6 +92,8 @@ class Scheduler:
                         (nid, agent["owner"], agent["id"], match.pool_address, now, json.dumps(payload)),
                     )
                     db.execute("INSERT OR REPLACE INTO cooldowns VALUES(?,?,?)", (agent["id"], match.pool_address, now))
+                    if not current["push_enabled"]:
+                        continue
                     for device in db.execute("SELECT token FROM devices WHERE owner=?", (agent["owner"],)).fetchall():
                         db.execute(
                             "INSERT INTO deliveries(id,notification_id,token,state,next_try) VALUES(?,?,?,?,?)",

@@ -211,6 +211,7 @@ export type AgentInput = {
 export type Agent = AgentInput & {
   id: string;
   active: boolean;
+  push_enabled?: boolean;
   last_run_at: string | null;
   last_match_count: number;
   last_matches: string[];

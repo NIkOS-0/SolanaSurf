@@ -17,6 +17,7 @@ The initial mobile repository contains the product specification and setup notes
 | PATCH, DELETE `/agents/{id}` | Surf enforces ownership. Pausing or editing invalidates an in-flight result. |
 | GET `/agents/{id}/runs` | Returns recent checks with results or error detail. |
 | POST `/agents/from-holdings` | Creates a rule from the submitted DSL and a snapshot of current wallet mints. |
+| POST `/devices/status` | Check whether this wallet has enrolled a device token. |
 | POST, DELETE `/devices` | Register or unregister the authenticated wallet’s Expo token. |
 | GET `/notifications`, `/notifications/{id}` | Wallet-scoped history and match evidence. |
 

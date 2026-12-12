@@ -12,6 +12,7 @@ def agent_out(row):
         **{k: row[k] for k in ("id", "name", "interval_min", "cooldown_min", "last_match_count")},
         "query": json.loads(row["query"]),
         "active": bool(row["active"]),
+        "push_enabled": bool(row["push_enabled"]),
         "last_run_at": iso(row["last_run_at"]),
         "last_matches": json.loads(row["last_matches"]),
         "next_run_at": iso(row["next_run"]),
@@ -86,10 +87,17 @@ class Agents:
             return agent_out(self.get(owner, agent_id))
         with self.store.transaction() as db:
             assignments = ",".join(f"{key}=?" for key in fields)
-            db.execute(
-                f"UPDATE agents SET {assignments},revision=revision+1,next_run=? WHERE id=? AND owner=?",
-                (*fields.values(), self.clock(), agent_id, owner),
-            )
+            values = list(fields.values())
+            if fields.keys() != {"push_enabled"}:
+                assignments += ",revision=revision+1,next_run=?"
+                values.append(self.clock())
+            db.execute(f"UPDATE agents SET {assignments} WHERE id=? AND owner=?", (*values, agent_id, owner))
+            if fields.get("push_enabled") is False:
+                db.execute(
+                    "UPDATE deliveries SET state='cancelled' WHERE state IN ('pending','sending') "
+                    "AND notification_id IN (SELECT id FROM notifications WHERE agent_id=? AND owner=?)",
+                    (agent_id, owner),
+                )
             if "query" in fields:
                 db.execute("UPDATE agents SET last_matches='[]' WHERE id=?", (agent_id,))
         return agent_out(self.get(owner, agent_id))

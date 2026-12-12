@@ -34,6 +34,9 @@ class Store:
                 token TEXT, state TEXT, ticket TEXT, attempts INTEGER DEFAULT 0, next_try REAL,
                 UNIQUE(notification_id,token));
         """)
+        with self.transaction() as db:
+            if "push_enabled" not in {r["name"] for r in db.execute("PRAGMA table_info(agents)")}:
+                db.execute("ALTER TABLE agents ADD COLUMN push_enabled INTEGER NOT NULL DEFAULT 1")
 
     @contextmanager
     def transaction(self):

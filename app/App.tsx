@@ -23,6 +23,7 @@ import {
 } from "./src/screens/Search";
 import { ResultsScreen, TokenScreen } from "./src/screens/Results";
 import { AgentsScreen, AgentEditor, RunsScreen } from "./src/screens/Agents";
+import { NotificationSettings } from "./src/screens/NotificationSettings";
 import { WalletScreen, NotificationsScreen } from "./src/screens/Wallet";
 import { Button, color, styles } from "./src/components/ui";
 class ErrorBoundary extends React.Component<
@@ -70,6 +71,7 @@ const screens: Record<Page, React.ComponentType> = {
   Runs: RunsScreen,
   Wallet: WalletScreen,
   Notifications: NotificationsScreen,
+  NotificationSettings,
 };
 const tabs = [
   ["Search", "search-outline"],

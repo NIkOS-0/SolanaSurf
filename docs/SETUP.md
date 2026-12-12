@@ -75,7 +75,7 @@ adb reverse tcp:8000 tcp:8000
 
 ## Enable push
 
-Register Android package `com.solanasurf.app` in Firebase. Set `GOOGLE_SERVICES_JSON` to its Android configuration file at build time, set `EXPO_PUBLIC_EAS_PROJECT_ID` to your EAS project UUID and configure FCM v1 credentials in that EAS project. Rebuild and install, connect the wallet and tap **Enable push alerts**. A new eligible match adds an inbox entry and queues a device notification. Tapping the notification opens the pool. The server checks Expo receipts and removes tokens reported as `DeviceNotRegistered`. See [Expo Android push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/).
+Register Android package `com.solanasurf.app` in Firebase. Set `GOOGLE_SERVICES_JSON` to its Android configuration file at build time, set `EXPO_PUBLIC_EAS_PROJECT_ID` to your EAS project UUID and configure FCM v1 credentials in that EAS project. Rebuild and install, connect the wallet and turn on **Push notifications** under **Wallet → Notification settings**. A new eligible match adds an inbox entry and queues a device notification. Tapping the notification opens the pool. The server checks Expo receipts and removes tokens reported as `DeviceNotRegistered`. See [Expo Android push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/).
 
 ## Verification
 
@@ -104,3 +104,5 @@ Offline tests use isolated databases and test providers. The application startup
 [API contracts and endpoint inventory](CORE_AUDIT.md) · [Source file inventory](FILES.md) · [Mobile Wallet Adapter](https://docs.solanamobile.com/react-native/using_mobile_wallet_adapter)
 
 For a repeatable HTTP smoke test using Core’s recorded CoinGecko snapshot, run `backend/.venv/bin/python scripts/core-smoke.py /path/to/sol-core` from the project root. It exercises the actual compiler with a controlled LLM response, executes the compiled query, fetches trading history, and checks drawn and library searches. The recorded snapshot is only used by this test command.
+
+Open **Notification settings** from Wallet or the notification inbox. **Test notification** sends a local preview through the Pattern matches channel. **Sound, vibration & permissions** opens Android settings. Each agent has a separate push switch shared across the wallet’s devices. Muted agents keep monitoring and saving matches in the inbox.

@@ -171,9 +171,18 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
         )
         return agents.create(user, req)
 
+    @app.post("/api/v1/devices/status")
+    def device_status(req: DeviceIn, user=Depends(owner)):
+        return {"registered": bool(store.rows("SELECT 1 FROM devices WHERE token=? AND owner=?", (req.expo_token, user)))}
+
     @app.post("/api/v1/devices", status_code=204)
     def device(req: DeviceIn, user=Depends(owner)):
         with store.transaction() as db:
+            db.execute(
+                "UPDATE deliveries SET state='cancelled' WHERE token=? AND state IN ('pending','sending') "
+                "AND notification_id IN (SELECT id FROM notifications WHERE owner<>?)",
+                (req.expo_token, user),
+            )
             db.execute("INSERT OR REPLACE INTO devices VALUES(?,?)", (req.expo_token, user))
         return Response(status_code=204)
 
@@ -181,6 +190,11 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
     def remove_device(req: DeviceIn, user=Depends(owner)):
         with store.transaction() as db:
             db.execute("DELETE FROM devices WHERE token=? AND owner=?", (req.expo_token, user))
+            db.execute(
+                "UPDATE deliveries SET state='cancelled' WHERE token=? AND state IN ('pending','sending') "
+                "AND notification_id IN (SELECT id FROM notifications WHERE owner=?)",
+                (req.expo_token, user),
+            )
         return Response(status_code=204)
 
     @app.get("/api/v1/notifications")

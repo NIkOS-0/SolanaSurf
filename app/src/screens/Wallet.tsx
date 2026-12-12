@@ -4,7 +4,6 @@ import { Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../services/runtime";
 import { connectWallet, disconnectWallet } from "../services/wallet";
-import { registerPush } from "../services/notifications";
 import { useApp, useAuth } from "../state/store";
 import { date, percent } from "../domain/format";
 import {
@@ -24,8 +23,7 @@ export function WalletScreen() {
   const session = useAuth((s) => s.session),
     app = useApp();
   const connect = useMutation({ mutationFn: connectWallet }),
-    disconnect = useMutation({ mutationFn: disconnectWallet }),
-    push = useMutation({ mutationFn: registerPush });
+    disconnect = useMutation({ mutationFn: disconnectWallet });
   const holdings = useQuery({
     queryKey: ["private", session?.pubkey, "holdings"],
     queryFn: api.holdings,
@@ -88,19 +86,13 @@ export function WalletScreen() {
         )}
         <ErrorBox error={connect.error || disconnect.error} />
       </Card>
+      <Button
+        title="Notification settings"
+        secondary
+        onPress={() => app.go("NotificationSettings")}
+      />
       {session && (
         <>
-          <Card>
-            <Text style={styles.h2}>Match notifications</Text>
-            <T muted>Get alerted when an agent finds a new matching pool.</T>
-            <Button
-              title="Enable push alerts"
-              busy={push.isPending}
-              onPress={() => push.mutate()}
-            />
-            {push.isSuccess && <T>Device registered for alerts.</T>}
-            <ErrorBox error={push.error} />
-          </Card>
           <Text style={styles.h2}>Your tokens</Text>
           <Button
             title="Refresh holdings"
@@ -180,6 +172,11 @@ export function NotificationsScreen() {
       <Title
         title="Notifications"
         sub="New matches from your monitoring agents."
+      />
+      <Button
+        title="Notification settings"
+        secondary
+        onPress={() => app.go("NotificationSettings")}
       />
       {!session ? (
         <SignInRequired />

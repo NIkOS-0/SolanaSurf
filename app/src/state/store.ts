@@ -17,6 +17,7 @@ export type Page =
   | "Token"
   | "Agents"
   | "Wallet"
+  | "NotificationSettings"
   | "Notifications"
   | "Review"
   | "AgentEditor"

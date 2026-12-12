@@ -120,7 +120,7 @@ export class ApiClient {
     );
   patchAgent = (
     id: string,
-    input: Partial<AgentInput> & { active?: boolean },
+    input: Partial<AgentInput> & { active?: boolean; push_enabled?: boolean },
   ) => this.request<Agent>(`/agents/${encodeURIComponent(id)}`, "PATCH", input);
   deleteAgent = (id: string) =>
     this.request<void>(`/agents/${encodeURIComponent(id)}`, "DELETE");
@@ -132,6 +132,10 @@ export class ApiClient {
     );
   devices = (expo_token: string, remove = false) =>
     this.request<void>("/devices", remove ? "DELETE" : "POST", { expo_token });
+  deviceStatus = (expo_token: string) =>
+    this.request<{ registered: boolean }>("/devices/status", "POST", {
+      expo_token,
+    });
   notifications = () => this.request<Notice[]>("/notifications");
   notification = (id: string) =>
     this.request<Notice>(`/notifications/${encodeURIComponent(id)}`);

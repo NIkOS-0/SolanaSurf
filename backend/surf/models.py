@@ -47,6 +47,7 @@ class AgentPatch(Strict):
     interval_min: Literal[5, 15, 60] | None = None
     cooldown_min: int | None = Field(default=None, ge=0, le=10080)
     active: bool | None = None
+    push_enabled: bool | None = None
 
 
 class DeviceIn(Strict):
