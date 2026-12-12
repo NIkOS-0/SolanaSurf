@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!pyproject.toml
+!requirements-core.txt
+!surf/
+!surf/*.py
+surf/__pycache__/

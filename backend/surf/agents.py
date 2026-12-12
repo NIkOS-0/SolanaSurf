@@ -86,6 +86,12 @@ class Agents:
         if not fields:
             return agent_out(self.get(owner, agent_id))
         with self.store.transaction() as db:
+            if "query" in fields:
+                current = db.execute("SELECT query FROM agents WHERE id=? AND owner=?", (agent_id, owner)).fetchone()
+                if not current:
+                    raise HTTPException(404, "agent_not_found")
+                if json.loads(current["query"]) != json.loads(fields["query"]):
+                    db.execute("UPDATE agents SET last_matches='[]',baseline_ready=0 WHERE id=?", (agent_id,))
             assignments = ",".join(f"{key}=?" for key in fields)
             values = list(fields.values())
             if fields.keys() != {"push_enabled"}:
@@ -98,6 +104,4 @@ class Agents:
                     "AND notification_id IN (SELECT id FROM notifications WHERE agent_id=? AND owner=?)",
                     (agent_id, owner),
                 )
-            if "query" in fields:
-                db.execute("UPDATE agents SET last_matches='[]' WHERE id=?", (agent_id,))
         return agent_out(self.get(owner, agent_id))

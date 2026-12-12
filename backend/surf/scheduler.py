@@ -66,7 +66,7 @@ class Scheduler:
                     (str(uuid.uuid4()), agent["id"], now, "ok", len(matches), None, result.model_dump_json()),
                 )
                 for match in matches:
-                    if match.pool_address in previous:
+                    if not agent["baseline_ready"] or match.pool_address in previous:
                         continue
                     last = db.execute(
                         "SELECT at FROM cooldowns WHERE agent_id=? AND pool=?", (agent["id"], match.pool_address)
@@ -103,7 +103,7 @@ class Scheduler:
                 complete = not result.not_evaluated_budget and len(result.matches) < result.query.limit
                 remembered = addresses if complete else addresses | previous
                 db.execute(
-                    "UPDATE agents SET last_run_at=?,last_match_count=?,last_matches=? WHERE id=?",
+                    "UPDATE agents SET last_run_at=?,last_match_count=?,last_matches=?,baseline_ready=1 WHERE id=?",
                     (now, len(matches), json.dumps(sorted(remembered)), agent["id"]),
                 )
                 # Bounded per-agent history; market data remains in Core's cache only.

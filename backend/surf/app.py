@@ -1,11 +1,11 @@
 import asyncio
 from contextlib import asynccontextmanager
-import fcntl
+import sqlite3
 import json
 import logging
 import os
 import time
-from fastapi import FastAPI, Depends, Header, HTTPException, Query as Q, Response
+from fastapi import FastAPI, Depends, Header, HTTPException, Query as Q, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
@@ -18,6 +18,7 @@ from sol_core.dsl.schema import query_json_schema
 from .auth import Auth, iso, token_hash
 from .agents import Agents, agent_out
 from .holdings import get_holdings, get_token_balances
+from .limits import RequestLimit
 from .models import NonceIn, VerifyIn, AgentIn, AgentPatch, DeviceIn
 from .store import Store
 from .scheduler import Scheduler
@@ -61,28 +62,30 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
 
     @asynccontextmanager
     async def lifespan(app):
-        lockfile = None
+        worker_lock = None
         task = None
-        if run_worker:
-            # Fail fast instead of allowing multiple Uvicorn workers to duplicate long-running jobs.
-            lockfile = open(str(path) + ".worker.lock", "a")
-            try:
-                fcntl.flock(lockfile, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                lockfile.close()
-                raise RuntimeError("Surf requires one process per database; use --workers 1") from None
-            task = asyncio.create_task(worker())
         try:
+            if run_worker:
+                # A dedicated SQLite file gives Windows and Unix the same OS-backed process lock.
+                worker_lock = sqlite3.connect(str(path) + ".worker.lock", timeout=0)
+                try:
+                    worker_lock.execute("BEGIN EXCLUSIVE")
+                except sqlite3.OperationalError as exc:
+                    if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+                        raise
+                    raise RuntimeError("Surf requires one process per database; use --workers 1") from exc
+                task = asyncio.create_task(worker())
             yield
         finally:
-            # Hold the worker lock until any synchronous Core/Expo call actually returns.
             stopping.set()
-            if task:
-                await task
-            if lockfile:
-                lockfile.close()
-            push.client.close()
-            store.db.close()
+            try:
+                if task:
+                    await task
+            finally:
+                if worker_lock:
+                    worker_lock.close()
+                push.client.close()
+                store.db.close()
 
     app = FastAPI(title="Solana Surf", version="0.1.0", lifespan=lifespan)
     app.state.store, app.state.scheduler, app.state.auth = store, scheduler, auth
@@ -105,17 +108,30 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
     def owner(authorization: str | None = Header(default=None)):
         return auth.owner(authorization)
 
-    app.include_router(build_core_router(deps), prefix="/api/v1")
+    by_ip = RequestLimit(120, clock)
+    by_wallet = RequestLimit(30, clock)
 
-    @app.get("/api/v1/schema/query")
+    def limit_ip(request: Request):
+        by_ip.check(request.client.host if request.client else "unknown")
+
+    def core_access(_=Depends(limit_ip), user=Depends(owner)):
+        by_wallet.check(user)
+
+    @app.get("/livez")
+    def live():
+        return {"status": "ok"}
+
+    app.include_router(build_core_router(deps), prefix="/api/v1", dependencies=[Depends(core_access)])
+
+    @app.get("/api/v1/schema/query", dependencies=[Depends(core_access)])
     def schema():
         return query_json_schema()
 
-    @app.post("/api/v1/auth/nonce")
+    @app.post("/api/v1/auth/nonce", dependencies=[Depends(limit_ip)])
     def nonce(req: NonceIn):
         return auth.nonce(req.pubkey)
 
-    @app.post("/api/v1/auth/verify")
+    @app.post("/api/v1/auth/verify", dependencies=[Depends(limit_ip)])
     def verify(req: VerifyIn):
         return auth.verify(req)
 
@@ -179,12 +195,11 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
     @app.post("/api/v1/devices", status_code=204)
     def device(req: DeviceIn, user=Depends(owner)):
         with store.transaction() as db:
-            db.execute(
-                "UPDATE deliveries SET state='cancelled' WHERE token=? AND state IN ('pending','sending') "
-                "AND notification_id IN (SELECT id FROM notifications WHERE owner<>?)",
-                (req.expo_token, user),
-            )
-            db.execute("INSERT OR REPLACE INTO devices VALUES(?,?)", (req.expo_token, user))
+            existing = db.execute("SELECT owner FROM devices WHERE token=?", (req.expo_token,)).fetchone()
+            if existing and existing["owner"] != user:
+                raise HTTPException(409, "device_already_registered")
+            if not existing:
+                db.execute("INSERT INTO devices VALUES(?,?)", (req.expo_token, user))
         return Response(status_code=204)
 
     @app.delete("/api/v1/devices", status_code=204)

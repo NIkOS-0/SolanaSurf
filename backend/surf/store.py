@@ -35,8 +35,15 @@ class Store:
                 UNIQUE(notification_id,token));
         """)
         with self.transaction() as db:
-            if "push_enabled" not in {r["name"] for r in db.execute("PRAGMA table_info(agents)")}:
+            columns = {r["name"] for r in db.execute("PRAGMA table_info(agents)")}
+            if "push_enabled" not in columns:
                 db.execute("ALTER TABLE agents ADD COLUMN push_enabled INTEGER NOT NULL DEFAULT 1")
+
+            if "baseline_ready" not in columns:
+                db.execute("ALTER TABLE agents ADD COLUMN baseline_ready INTEGER NOT NULL DEFAULT 0")
+                # An empty match set may be a new query awaiting its first run.
+                db.execute("UPDATE agents SET baseline_ready=1 WHERE last_matches <> '[]'")
+            db.execute("UPDATE agents SET cooldown_min=1 WHERE cooldown_min<1")
 
     @contextmanager
     def transaction(self):

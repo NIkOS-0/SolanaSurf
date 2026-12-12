@@ -1,6 +1,9 @@
 """Exercise Surf HTTP routes on the audited Core checkout's recorded data. Test use only."""
 
 import argparse
+import base64
+import base58
+from nacl.signing import SigningKey
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -37,6 +40,16 @@ with (
         response = client.post("/api/v1/" + path, json=body)
         response.raise_for_status()
         return response.json()
+
+    key = SigningKey.generate()
+    pubkey = base58.b58encode(bytes(key.verify_key)).decode()
+    challenge = post("auth/nonce", {"pubkey": pubkey})
+    session = post("auth/verify", {
+        "pubkey": pubkey,
+        "nonce": challenge["nonce"],
+        "signature": base64.b64encode(key.sign(challenge["message"].encode()).signature).decode(),
+    })
+    client.headers["Authorization"] = "Bearer " + session["token"]
 
     compiled = post(
         "search/compile", {"text": "High relative volume and liquidity above 50000"}

@@ -16,7 +16,7 @@ SolanaSerf is a native Android app for Solana Seeker and other Android phones. D
 
 1. Open the APK download link above on your Seeker. Open the downloaded file and tap **Install**. If Android prompts you, allow your browser or file manager to install this app.
 2. Start the [demo backend on your computer](docs/SETUP.md#try-a-search-without-service-credentials). This build connects to `http://127.0.0.1:8000/api/v1`.
-3. Enable USB debugging on the Seeker, connect it to the computer and accept the debugging prompt. Run `adb reverse tcp:8000 tcp:8000` on the computer. Keep USB connected, open **Solana Surf** and tap **Draw a pattern** on the Explore screen.
+3. Enable USB debugging on the Seeker, connect it to the computer and accept the debugging prompt. Run `adb reverse tcp:8000 tcp:8000` on the computer. Keep USB connected. Open **Wallet**, connect and sign the login message, then tap **Draw a pattern** on Explore. The current backend requires a wallet session for all Core requests.
 
 The demo uses development signing and was tested on an Android 15 ARM64 emulator. The [release notes](https://github.com/NIkOS-0/SolanaSurf/releases/tag/v0.1.0-demo.2) include the APK checksum.
 
@@ -47,7 +47,7 @@ This recording uses the Android 15 emulator and the notification settings build 
 - **Wallet sign-in with Mobile Wallet Adapter.** Connect, then sign a one-time message. No passwords, and no keys leave the wallet.
 - **Natural-language search.** Type a scenario, review and tweak the interpreted conditions, run it.
 - **Draw a pattern.** Sketch a chart shape on the screen and find tokens whose 5m/15m/1h candles match it.
-- **Search agents.** Save any search as an agent that re-runs every 5, 15 or 60 minutes. Only genuinely new matches trigger a push, with cooldowns so tokens that flip in and out don't spam you.
+- **Search agents.** Save any search as an agent that re-runs every 5, 15 or 60 minutes. The first check after creation or a query change records current matches silently. Subsequent new matches trigger a push, with cooldowns so tokens that flip in and out don't spam you.
 - **My holdings watch.** Reads your wallet's SPL / Token-2022 balances and creates an agent that flags selling pressure on the tokens you hold.
 - **Inbox.** Every alert is kept in the app, even if notifications are disabled.
 

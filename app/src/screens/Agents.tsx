@@ -28,7 +28,7 @@ export function SignInRequired() {
   return (
     <Card>
       <Text style={styles.h2}>Connect your wallet</Text>
-      <T muted>Connect to save agents and receive private alerts.</T>
+      <T muted>Sign in to search pools, save agents and receive alerts.</T>
       <Button title="Connect wallet" onPress={() => app.go("Wallet")} />
     </Card>
   );
@@ -276,7 +276,7 @@ export function AgentEditor() {
                 if (
                   !cooldown.trim() ||
                   !Number.isInteger(c) ||
-                  c < 0 ||
+                  c < 1 ||
                   c > 10080
                 )
                   throw new Error("Cooldown must be 0–10,080 minutes.");

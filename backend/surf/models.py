@@ -31,7 +31,7 @@ class AgentIn(Strict):
     name: str = Field(min_length=1, max_length=80)
     query: Query
     interval_min: Literal[5, 15, 60] = 15
-    cooldown_min: int = Field(default=30, ge=0, le=10080)
+    cooldown_min: int = Field(default=30, ge=1, le=10080, strict=True)
 
     @field_validator("name")
     @classmethod
@@ -45,7 +45,7 @@ class AgentPatch(Strict):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     query: Query | None = None
     interval_min: Literal[5, 15, 60] | None = None
-    cooldown_min: int | None = Field(default=None, ge=0, le=10080)
+    cooldown_min: int | None = Field(default=None, ge=1, le=10080, strict=True)
     active: bool | None = None
     push_enabled: bool | None = None
 

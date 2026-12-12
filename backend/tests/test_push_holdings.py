@@ -3,7 +3,7 @@ import httpx
 import pytest
 from sol_core.errors import UniverseNotReady
 import respx
-from conftest import AGENT, sign_in
+from conftest import AGENT, sign_in, seed_empty_baseline
 from surf.push import Push, EXPO_URL
 from surf.holdings import get_holdings, TOKEN_PROGRAMS
 
@@ -13,6 +13,7 @@ def test_push_ticket_receipt_and_invalid_token(env):
     h, _ = sign_in(c)
     c.post("/api/v1/agents", headers=h, json=AGENT)
     c.post("/api/v1/devices", headers=h, json={"expo_token": "ExponentPushToken[test]"})
+    seed_empty_baseline(env)
     app.state.scheduler.tick()
     push = Push(app.state.store, clock=lambda: now[0])
     with respx.mock as router:
@@ -39,6 +40,7 @@ def test_delivery_retries_and_device_account_switch(env):
     h, _ = sign_in(c)
     c.post("/api/v1/agents", headers=h, json=AGENT)
     c.post("/api/v1/devices", headers=h, json={"expo_token": "ExponentPushToken[test]"})
+    seed_empty_baseline(env)
     app.state.scheduler.tick()
     push = Push(app.state.store, clock=lambda: now[0])
     with respx.mock as router:
@@ -48,7 +50,11 @@ def test_delivery_retries_and_device_account_switch(env):
         push.tick()
         assert send.call_count == 1
         h2, _ = sign_in(c)
-        c.post("/api/v1/devices", headers=h2, json={"expo_token": "ExponentPushToken[test]"})
+        token = {"expo_token": "ExponentPushToken[test]"}
+        assert c.post("/api/v1/devices", headers=h2, json=token).status_code == 409
+        assert app.state.store.rows("SELECT state FROM deliveries") == [{"state": "pending"}]
+        c.request("DELETE", "/api/v1/devices", headers=h, json=token)
+        assert c.post("/api/v1/devices", headers=h2, json=token).status_code == 204
         now[0] += 60
         push.tick()
         assert send.call_count == 1
@@ -85,6 +91,7 @@ def test_ambiguous_push_response_is_not_sent_again(env):
     headers, _ = sign_in(c)
     c.post("/api/v1/agents", headers=headers, json=AGENT)
     c.post("/api/v1/devices", headers=headers, json={"expo_token": "ExpoPushToken[test]"})
+    seed_empty_baseline(env)
     app.state.scheduler.tick()
     push = Push(app.state.store, clock=lambda: now[0])
     with respx.mock as router:

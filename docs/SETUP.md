@@ -4,7 +4,7 @@ Search the Solana pool snapshot by describing token behavior, selecting a librar
 
 ## Start the backend
 
-Use Python 3.12+, Git and macOS or Linux. Run from the project root.
+Use Python 3.12+ and Git. On macOS or Linux, run from the project root.
 
 ```sh
 cd backend
@@ -14,13 +14,32 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
+On Windows, use PowerShell from the project root.
+
+```powershell
+Set-Location backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# After configuring .env, start the API
+.\.venv\Scripts\python.exe -m uvicorn surf.app:create_app --factory --workers 1 --host 127.0.0.1 --port 8000
+```
+
 Set `COINGECKO_API_KEY` in `backend/.env` to a CoinGecko Pro key with on-chain access. Text compilation also needs `LLM_API_KEY`, `LLM_MODEL` and an OpenAI-compatible `LLM_BASE_URL`. Configure `SOLANA_RPC_URL` for mainnet holdings. Set `SURF_AUTH_DOMAIN` and `SURF_AUTH_URI` to the identity shown in your wallet’s sign-in prompt. Keep this file on the server.
 
 ```sh
 uvicorn surf.app:create_app --factory --workers 1 --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/docs` for the API. Check `http://127.0.0.1:8000/api/v1/health` for an `ok` status, a fresh timestamp and a positive pool count. A new server loads the snapshot in the background. Keep the server running for agent monitoring. Use a persistent volume for both SQLite files and HTTPS for a remote deployment.
+Open `http://127.0.0.1:8000/docs` for the API. Use `/livez` for a public process check. Sign in with your wallet and send `Authorization: Bearer <session token>` to all Core routes and the query schema. Check `/api/v1/health` for an `ok` status, a fresh timestamp and a positive pool count. A new server loads the snapshot in the background. Keep the server running for agent monitoring. Use a persistent volume for both SQLite files and HTTPS for a remote deployment.
+
+The server accepts 30 Core requests per wallet per rolling minute. Core and sign-in requests share a limit of 120 per IP per minute. A rate-limited response includes `Retry-After` in seconds. Configure Uvicorn to trust forwarded client addresses only from your HTTPS proxy.
+
+## Hosted backend
+
+Build with `docker build -t solana-surf-api backend` from the repository root. Deploy one container behind HTTPS with a persistent writable volume at `/data` (UID 10001). Supply `COINGECKO_API_KEY` as a server secret and set `SURF_AUTH_DOMAIN` and `SURF_AUTH_URI` to the public host and HTTPS origin. The container reads `PORT` (default 8000). Check `/livez`, then verify the signed-in health response and a search before distributing an APK.
+
+Set `EXPO_PUBLIC_API_URL` to the public HTTPS endpoint ending in `/api/v1`, set the wallet identity URI, and unset `SURF_ALLOW_CLEARTEXT`. From `app/`, run `npx eas-cli build --platform android --profile hosted`. The hosted APK and production profiles reject HTTP and local loopback API URLs.
 
 ## Run on Android or Seeker
 
@@ -51,7 +70,7 @@ git -C /tmp/surf-demo-core checkout cfe8d28fa6b4e7e1477fbe35f5111309421e20116431
 backend/.venv/bin/python scripts/core-smoke.py /tmp/surf-demo-core --serve
 ```
 
-Keep this process running. In a second terminal run `adb reverse tcp:8000 tcp:8000` for a USB device or emulator using a build configured with `http://127.0.0.1:8000/api/v1`. In the app, open **Patterns**, tap a template, review the query, then tap **Find matching tokens**. This test server executes the real Core search engine on its recorded dataset. Wallet sessions and agent definitions use a temporary database. Text compilation, scheduled checks and push delivery require the normal backend for this walkthrough.
+Keep this process running. In a second terminal run `adb reverse tcp:8000 tcp:8000` for a USB device or emulator using a build configured with `http://127.0.0.1:8000/api/v1`. In the app, connect your wallet and sign the challenge, then open **Patterns**, tap a template, review the query, then tap **Find matching tokens**. This test server executes the real Core search engine on its recorded dataset. Wallet sessions and agent definitions use a temporary database. Text compilation, scheduled checks and push delivery require the normal backend for this walkthrough.
 
 ## Build an installable APK
 
@@ -75,7 +94,7 @@ adb reverse tcp:8000 tcp:8000
 
 ## Enable push
 
-Register Android package `com.solanasurf.app` in Firebase. Set `GOOGLE_SERVICES_JSON` to its Android configuration file at build time, set `EXPO_PUBLIC_EAS_PROJECT_ID` to your EAS project UUID and configure FCM v1 credentials in that EAS project. Rebuild and install, connect the wallet and turn on **Push notifications** under **Wallet → Notification settings**. A new eligible match adds an inbox entry and queues a device notification. Tapping the notification opens the pool. The server checks Expo receipts and removes tokens reported as `DeviceNotRegistered`. See [Expo Android push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/).
+Register Android package `com.solanasurf.app` in Firebase. Set `GOOGLE_SERVICES_JSON` to its Android configuration file at build time, set `EXPO_PUBLIC_EAS_PROJECT_ID` to your EAS project UUID and configure FCM v1 credentials in that EAS project. Rebuild and install, connect the wallet and turn on **Push notifications** under **Wallet → Notification settings**. To switch wallets, disable push or disconnect with the original wallet first. The API rejects registration of another wallet’s token with HTTP 409. A new eligible match adds an inbox entry and queues a device notification. Tapping the notification opens the pool. The server checks Expo receipts and removes tokens reported as `DeviceNotRegistered`. See [Expo Android push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/).
 
 ## Verification
 
@@ -97,7 +116,7 @@ Offline tests use isolated databases and test providers. The application startup
 ## Behavior and limits
 
 - Core reports a bounded CoinGecko pool snapshot, data coverage and candidates skipped by the OHLCV budget. Missing values are shown as N/A. Pattern similarity measures agreement with the requested shape.
-- Agent checks use one server process. Stale snapshots and exhausted background budgets produce failed checks without alerts. The default cooldown is 30 minutes. Wallet holdings are captured when creating an agent.
+- Agent checks use one server process. Stale snapshots and exhausted background budgets produce failed checks without alerts. The first successful check after creation or a query change records a baseline in run history without alerts. The cooldown is 1–10,080 minutes with a 30-minute default. Existing zero values migrate to one minute. Wallet holdings are captured when creating an agent.
 - An alert is created once per newly matching pool, subject to cooldown. Expo ticket receipt confirms handoff to the push provider. End-to-end device delivery depends on FCM and Android. When a send may have succeeded but its acknowledgement is lost, Surf keeps the inbox entry and suppresses an ambiguous retry.
 - Live CoinGecko, LLM, wallet and closed-app push acceptance require configured services. The optional risk scoring and on-chain analytics from the brief are outside this MVP.
 

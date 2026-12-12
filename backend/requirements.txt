@@ -1,3 +1,2 @@
-# Install from the backend directory. Fetch the exact audited Core commit.
-sol-core @ git+https://github.com/NIkOS-0/sol-core.git@cfe8d28fa6b4e7e1477fbe35f5111309421e201164319fabe0e307e55d4c0025
+-r requirements-core.txt
 -e .[dev]

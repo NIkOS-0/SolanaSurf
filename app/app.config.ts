@@ -1,4 +1,20 @@
 import type { ExpoConfig } from "expo/config";
+if (process.env.SURF_HOSTED_BUILD === "1") {
+  const endpoint = new URL(process.env.EXPO_PUBLIC_API_URL ?? "");
+  if (
+    endpoint.protocol !== "https:" ||
+    endpoint.username ||
+    endpoint.password ||
+    /^(localhost|127\.|0\.0\.0\.0|10\.0\.2\.2|\[::1\])/.test(
+      endpoint.hostname,
+    ) ||
+    process.env.SURF_ALLOW_CLEARTEXT === "1"
+  )
+    throw new Error(
+      "Hosted builds require an HTTPS Surf API and cleartext disabled.",
+    );
+}
+
 const config: ExpoConfig = {
   name: "Solana Surf",
   slug: "solana-surf",

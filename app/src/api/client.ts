@@ -64,9 +64,14 @@ export class ApiClient {
         signal: controller.signal,
       });
       if (!r.ok) {
-        if (r.status === 401) this.unauthorized();
+        if (r.status === 401 && token === this.getToken()) this.unauthorized();
         let message =
           messages[r.status] ?? "The request could not be completed.";
+        if (r.status === 409 && path === "/devices")
+          message =
+            "This phone is linked to another wallet. Disable push in that wallet first.";
+        if (r.status === 429 && r.headers.has("Retry-After"))
+          message = "Too many requests. Please wait a minute and try again.";
         if (
           path === "/agents/from-holdings" &&
           (r.status === 503 || r.status === 422)

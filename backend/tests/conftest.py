@@ -79,3 +79,15 @@ QUERY = {
     "limit": 20,
 }
 AGENT = {"name": "Test monitor", "query": QUERY, "interval_min": 5, "cooldown_min": 30}
+
+
+def seed_empty_baseline(env):
+    """Establish a known empty match set before a test simulates a new arrival."""
+    from dataclasses import replace
+
+    app, _, provider, now = env
+    original = provider.universe
+    provider.universe = replace(original, pools=())
+    app.state.scheduler.tick()
+    provider.universe = original
+    now[0] += AGENT["interval_min"] * 60

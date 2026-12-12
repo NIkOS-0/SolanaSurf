@@ -5,6 +5,7 @@ from conftest import AGENT, QUERY, sign_in
 
 def test_core_contracts_and_missing_data(env):
     app, c, _, _ = env
+    c.headers.update(sign_in(c)[0])
     assert len(c.get("/api/v1/patterns").json()) == 10
     assert any(m["id"] == "market_cap_usd" for m in c.get("/api/v1/metrics").json())
     assert c.get("/api/v1/schema/query").json()["title"] == "Query"
@@ -88,8 +89,65 @@ def test_devices_and_private_notifications(env):
     b, _ = sign_in(c)
     token = {"expo_token": "ExponentPushToken[testing]"}
     assert c.post("/api/v1/devices", headers=a, json=token).status_code == 204
-    assert c.post("/api/v1/devices", headers=b, json=token).status_code == 204
+    assert c.post("/api/v1/devices", headers=a, json=token).status_code == 204
+    assert c.post("/api/v1/devices", headers=b, json=token).status_code == 409
+    assert c.post("/api/v1/devices/status", headers=a, json=token).json()["registered"]
     assert len(app.state.store.rows("SELECT * FROM devices")) == 1
     assert c.request("DELETE", "/api/v1/devices", headers=a, json=token).status_code == 204
-    assert len(app.state.store.rows("SELECT * FROM devices")) == 1
+    assert not app.state.store.rows("SELECT * FROM devices")
     assert c.get("/api/v1/notifications").status_code == 401
+
+
+def test_core_requires_session_and_limits_each_wallet(env):
+    _, c, _, now = env
+    assert c.get("/livez").status_code == 200
+    for path in ("metrics", "patterns", "schema/query", "health", "pools/" + "A" * 32 + "?tf=5m"):
+        assert c.get("/api/v1/" + path).status_code == 401
+    assert c.post("/api/v1/search/execute", json={"query": QUERY}).status_code == 401
+    assert c.post("/api/v1/search/compile", json={"text": "Find rising tokens"}).status_code == 401
+    owner, _ = sign_in(c)
+    other, _ = sign_in(c)
+    for _ in range(30):
+        assert c.get("/api/v1/metrics", headers=owner).status_code == 200
+    limited = c.post("/api/v1/search/execute", headers=owner, json={"query": QUERY})
+    assert limited.status_code == 429 and limited.headers["Retry-After"] == "60"
+    assert c.get("/api/v1/health", headers=other).status_code == 200
+    now[0] += 60
+    assert c.get("/api/v1/health", headers=owner).status_code == 200
+
+
+def test_ip_limit_applies_before_auth(env):
+    _, c, _, now = env
+    for _ in range(120):
+        assert c.get("/api/v1/health").status_code == 401
+    assert c.get("/api/v1/health").status_code == 429
+    now[0] += 61
+    assert c.get("/api/v1/health").status_code == 401
+
+
+def test_cooldown_cannot_be_disabled(env):
+    _, c, _, _ = env
+    h, _ = sign_in(c)
+    for path in ("/api/v1/agents", "/api/v1/agents/from-holdings"):
+        assert c.post(path, headers=h, json={**AGENT, "cooldown_min": 0}).status_code == 422
+    agent = c.post("/api/v1/agents", headers=h, json={**AGENT, "cooldown_min": 1}).json()
+    assert c.patch("/api/v1/agents/" + agent["id"], headers=h, json={"cooldown_min": 0}).status_code == 422
+
+
+def test_worker_lock_rejects_second_worker_and_releases_on_shutdown(tmp_path):
+    import pytest
+    from conftest import Provider, NOW
+    from fastapi.testclient import TestClient
+    from sol_core.api.deps import build_core_deps
+    from surf.app import create_app
+
+    def start():
+        return TestClient(create_app(build_core_deps(Provider(), None), tmp_path / "state.sqlite", True, lambda: NOW))
+
+    with start() as first:
+        assert first.get("/livez").status_code == 200
+        with pytest.raises(RuntimeError, match="one process per database"):
+            with start():
+                pass
+    with start() as restarted:
+        assert restarted.get("/livez").status_code == 200

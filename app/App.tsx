@@ -14,7 +14,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { queryClient } from "./src/services/runtime";
 import { restoreSession } from "./src/services/wallet";
 import { observeNotifications } from "./src/services/notifications";
-import { useApp, type Page } from "./src/state/store";
+import { useApp, useAuth, type Page } from "./src/state/store";
 import {
   SearchScreen,
   DrawScreen,
@@ -22,10 +22,21 @@ import {
   ReviewScreen,
 } from "./src/screens/Search";
 import { ResultsScreen, TokenScreen } from "./src/screens/Results";
-import { AgentsScreen, AgentEditor, RunsScreen } from "./src/screens/Agents";
+import {
+  AgentsScreen,
+  AgentEditor,
+  RunsScreen,
+  SignInRequired,
+} from "./src/screens/Agents";
 import { NotificationSettings } from "./src/screens/NotificationSettings";
 import { WalletScreen, NotificationsScreen } from "./src/screens/Wallet";
-import { Button, color, styles } from "./src/components/ui";
+import {
+  Button,
+  color,
+  Loading,
+  Page as Content,
+  styles,
+} from "./src/components/ui";
 class ErrorBoundary extends React.Component<
   React.PropsWithChildren,
   { failed: boolean }
@@ -81,7 +92,19 @@ const tabs = [
 ] as const;
 function Shell() {
   const app = useApp();
+  const { ready, session } = useAuth();
   const Screen = screens[app.page];
+  const needsLogin =
+    !session &&
+    [
+      "Search",
+      "Draw",
+      "Patterns",
+      "Review",
+      "Results",
+      "Token",
+      "AgentEditor",
+    ].includes(app.page);
   const activeTab =
     tabs.find(([page]) => page === app.page)?.[0] ??
     [...app.history]
@@ -170,7 +193,15 @@ function Shell() {
         </Pressable>
       </View>
       <View style={{ flex: 1 }}>
-        <Screen key={app.page === "Token" ? app.poolAddress : app.page} />
+        {!ready ? (
+          <Loading />
+        ) : needsLogin ? (
+          <Content>
+            <SignInRequired />
+          </Content>
+        ) : (
+          <Screen key={app.page === "Token" ? app.poolAddress : app.page} />
+        )}
       </View>
       <View
         style={{

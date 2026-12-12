@@ -1,4 +1,4 @@
-from conftest import AGENT, sign_in
+from conftest import AGENT, sign_in, seed_empty_baseline
 from surf.store import Store
 
 
@@ -18,10 +18,11 @@ def test_agent_mute_preserves_schedule_inbox_and_other_agents(env):
     result = client.patch(path, headers=owner, json={"push_enabled": False}).json()
     assert result["active"] and not result["push_enabled"]
     assert result["next_run_at"] == muted["next_run_at"]
+    seed_empty_baseline(env)
     app.state.scheduler.tick()
     inbox = client.get("/api/v1/notifications", headers=owner).json()
     assert {n["agent_id"] for n in inbox} == {muted["id"], live["id"]}
-    assert len(client.get(path + "/runs", headers=owner).json()) == 1
+    assert len(client.get(path + "/runs", headers=owner).json()) == 2
     assert app.state.store.rows("SELECT state FROM deliveries") == [{"state": "pending"}]
     live_path = "/api/v1/agents/" + live["id"]
     for enabled in (False, True):
@@ -39,6 +40,7 @@ def test_unregister_only_own_token_and_cancel_before_reregistration(env):
     assert client.post(path + "/status", json=token).status_code == 401
     client.post(path, headers=owner, json=token)
     client.post("/api/v1/agents", headers=owner, json=AGENT)
+    seed_empty_baseline(env)
     app.state.scheduler.tick()
     assert client.post(path + "/status", headers=stranger, json=token).json() == {"registered": False}
     client.request("DELETE", path, headers=stranger, json=token)
@@ -55,9 +57,10 @@ def test_existing_agent_keeps_push_enabled_after_upgrade(tmp_path):
 
     path = tmp_path / "surf.sqlite"
     with sqlite3.connect(path) as db:
-        db.execute("CREATE TABLE agents(id TEXT PRIMARY KEY, owner TEXT)")
-        db.execute("INSERT INTO agents VALUES('old', 'wallet')")
+        db.execute("CREATE TABLE agents(id TEXT PRIMARY KEY, owner TEXT, last_matches TEXT, cooldown_min INTEGER)")
+        db.execute("INSERT INTO agents VALUES('old', 'wallet', '[]', 0)")
     upgraded = Store(path)
+    assert upgraded.rows("SELECT cooldown_min FROM agents") == [{"cooldown_min": 1}]
     assert upgraded.rows("SELECT push_enabled FROM agents") == [{"push_enabled": 1}]
     with upgraded.transaction() as db:
         db.execute("UPDATE agents SET push_enabled=0")
