@@ -71,6 +71,7 @@ export function NotificationSettings() {
   const permission = useQuery({
     queryKey: ["android-alert-permission"],
     queryFn: androidAlertStatus,
+    refetchOnWindowFocus: true,
     staleTime: 0,
   });
   const agents = useQuery({
