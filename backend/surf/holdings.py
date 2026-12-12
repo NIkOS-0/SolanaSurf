@@ -6,7 +6,7 @@ from sol_core.errors import UniverseNotReady
 TOKEN_PROGRAMS = ("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb")
 
 
-def get_holdings(owner, rpc_url, provider, client=None):
+def get_token_balances(owner, rpc_url, client=None):
     amounts, errors = {}, []
     with httpx.Client(timeout=15) if client is None else _borrow(client) as http:
         for program in TOKEN_PROGRAMS:
@@ -36,11 +36,17 @@ def get_holdings(owner, rpc_url, provider, client=None):
                         amounts[info["mint"]] = amounts.get(info["mint"], Decimal(0)) + amount
             except (httpx.HTTPError, ValueError, KeyError, TypeError):
                 errors.append(f"Could not load token accounts for {program}")
+    return amounts, "; ".join(errors) or None
+
+
+def get_holdings(owner, rpc_url, provider, client=None):
+    amounts, rpc_error = get_token_balances(owner, rpc_url, client)
+    snapshot_error = None
     try:
         pools = provider.get_universe().pools
     except UniverseNotReady:
         pools = ()
-        errors.append("Market snapshot unavailable; token balances are still shown")
+        snapshot_error = "The market snapshot is not ready. Pool details are temporarily unavailable."
     by_mint = {}
     for pool in pools:
         old = by_mint.get(pool.base_token_mint)
@@ -56,7 +62,8 @@ def get_holdings(owner, rpc_url, provider, client=None):
             }
             for mint, amount in amounts.items()
         ],
-        "rpc_error": "; ".join(errors) or None,
+        "rpc_error": rpc_error,
+        "snapshot_error": snapshot_error,
     }
 
 

@@ -46,6 +46,30 @@ describe("REST integration", () => {
     const api = new ApiClient("https://api.test/api/v1", () => null);
     await expect(api.health()).rejects.toThrow("Check your connection");
   });
+  it.each([
+    [
+      503,
+      "wallet_rpc_unavailable",
+      "Wallet RPC could not load all token balances",
+    ],
+    [422, "no_token_holdings", "no positive token balances"],
+  ] as const)(
+    "explains holdings failure %s",
+    async (status, detail, message) => {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValue(
+            new Response(JSON.stringify({ detail }), { status }),
+          ),
+      );
+      const api = new ApiClient("https://api.test/api/v1", () => "test-token");
+      await expect(
+        api.request("/agents/from-holdings", "POST", {}),
+      ).rejects.toThrow(message);
+    },
+  );
   it("handles empty deletion responses", async () => {
     vi.stubGlobal(
       "fetch",

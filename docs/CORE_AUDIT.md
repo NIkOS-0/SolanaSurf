@@ -12,7 +12,7 @@ The initial mobile repository contains the product specification and setup notes
 | GET `/schema/query` | Surf exposes Core’s generated JSON Schema. |
 | POST `/auth/nonce`, `/auth/verify` | Surf issues a five-minute challenge bound to the wallet, verifies Ed25519 and returns a seven-day session. |
 | DELETE `/auth/session` | Surf invalidates the current bearer token. |
-| GET `/wallet/holdings` | Surf queries both token programs and associates each balance with its most liquid available Core pool. Partial RPC failures are explicit. |
+| GET `/wallet/holdings` | Surf queries both token programs and associates each balance with its most liquid available Core pool. Partial RPC failures are explicit. RPC failures appear in `rpc_error` and a missing market snapshot in `snapshot_error`. |
 | POST, GET `/agents` | Surf owns rules, limits each wallet to three agents by default and accepts intervals 5, 15 or 60 minutes. |
 | PATCH, DELETE `/agents/{id}` | Surf enforces ownership. Pausing or editing invalidates an in-flight result. |
 | GET `/agents/{id}/runs` | Returns recent checks with results or error detail. |

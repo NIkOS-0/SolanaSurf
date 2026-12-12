@@ -101,12 +101,21 @@ export function WalletScreen() {
           />
           {holdings.isPending && <Loading />}
           <ErrorBox error={holdings.error || holdings.data?.rpc_error} />
-          {holdings.data?.holdings.length === 0 && (
-            <T>No positive SPL or Token-2022 balances returned.</T>
+          {holdings.data?.snapshot_error && (
+            <T muted>{holdings.data.snapshot_error}</T>
           )}
+          {!holdings.data?.rpc_error &&
+            holdings.data?.holdings.length === 0 && (
+              <T>No positive SPL or Token-2022 balances returned.</T>
+            )}
           {holdings.data?.holdings.map((h) => (
             <Card key={h.mint}>
-              <Text style={styles.h2}>{h.symbol ?? "Unlisted token"}</Text>
+              <Text style={styles.h2}>
+                {h.symbol ??
+                  (holdings.data?.snapshot_error
+                    ? "Wallet token"
+                    : "Unlisted token")}
+              </Text>
               <T>{h.amount} tokens</T>
               <Text selectable style={styles.muted}>
                 {h.mint}
@@ -124,7 +133,7 @@ export function WalletScreen() {
                     app.go("Token");
                   }}
                 />
-              ) : (
+              ) : holdings.data?.snapshot_error ? null : (
                 <T muted>
                   No trading pool in the Core snapshot. The token is still in
                   your wallet.

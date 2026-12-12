@@ -65,10 +65,20 @@ export class ApiClient {
       });
       if (!r.ok) {
         if (r.status === 401) this.unauthorized();
-        throw new ApiError(
-          r.status,
-          messages[r.status] ?? "The request could not be completed.",
-        );
+        let message =
+          messages[r.status] ?? "The request could not be completed.";
+        if (
+          path === "/agents/from-holdings" &&
+          (r.status === 503 || r.status === 422)
+        ) {
+          const error = await r.json().catch(() => null);
+          if (error?.detail === "wallet_rpc_unavailable")
+            message =
+              "Wallet RPC could not load all token balances. Try again.";
+          if (error?.detail === "no_token_holdings")
+            message = "Your wallet has no positive token balances to monitor.";
+        }
+        throw new ApiError(r.status, message);
       }
       return r.status === 204 ? (undefined as T) : ((await r.json()) as T);
     } catch (e) {
@@ -127,9 +137,11 @@ export class ApiClient {
   runs = (id: string) =>
     this.request<Run[]>(`/agents/${encodeURIComponent(id)}/runs`);
   holdings = () =>
-    this.request<{ holdings: Holding[]; rpc_error: string | null }>(
-      "/wallet/holdings",
-    );
+    this.request<{
+      holdings: Holding[];
+      rpc_error: string | null;
+      snapshot_error?: string | null;
+    }>("/wallet/holdings");
   devices = (expo_token: string, remove = false) =>
     this.request<void>("/devices", remove ? "DELETE" : "POST", { expo_token });
   deviceStatus = (expo_token: string) =>

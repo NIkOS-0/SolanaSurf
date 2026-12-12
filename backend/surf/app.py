@@ -17,7 +17,7 @@ from sol_core.errors import ProviderError, BudgetExhausted, UniverseNotReady
 from sol_core.dsl.schema import query_json_schema
 from .auth import Auth, iso, token_hash
 from .agents import Agents, agent_out
-from .holdings import get_holdings
+from .holdings import get_holdings, get_token_balances
 from .models import NonceIn, VerifyIn, AgentIn, AgentPatch, DeviceIn
 from .store import Store
 from .scheduler import Scheduler
@@ -31,6 +31,7 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
     if deps is None:
         deps = build_core_deps(provider_from_env(), llm_from_env())
     path = db_path or os.getenv("SURF_DB", "./surf.sqlite")
+    rpc_url = os.getenv("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com")
     store = Store(path)
     auth = Auth(
         store, os.getenv("SURF_AUTH_DOMAIN", "localhost"), os.getenv("SURF_AUTH_URI", "http://localhost:8000"), clock
@@ -151,14 +152,14 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
 
     @app.get("/api/v1/wallet/holdings")
     def holdings(user=Depends(owner)):
-        return get_holdings(user, os.getenv("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"), deps.provider)
+        return get_holdings(user, rpc_url, deps.provider)
 
     @app.post("/api/v1/agents/from-holdings", status_code=201)
     def from_holdings(req: AgentIn, user=Depends(owner)):
-        result = holdings(user)
-        if result["rpc_error"]:
+        amounts, rpc_error = get_token_balances(user, rpc_url)
+        if rpc_error:
             raise HTTPException(503, "wallet_rpc_unavailable")
-        mints = [h["mint"] for h in result["holdings"]]
+        mints = list(amounts)
         if not mints:
             raise HTTPException(422, "no_token_holdings")
         from sol_core.dsl.models import UniverseFilter

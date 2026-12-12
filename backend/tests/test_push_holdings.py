@@ -1,4 +1,7 @@
+import json
 import httpx
+import pytest
+from sol_core.errors import UniverseNotReady
 import respx
 from conftest import AGENT, sign_in
 from surf.push import Push, EXPO_URL
@@ -57,8 +60,6 @@ def test_both_token_programs_aggregate_and_keep_unmapped(env):
     calls = []
 
     def response(request):
-        import json
-
         calls.append(json.loads(request.content)["params"][1]["programId"])
         info = {"mint": "unmapped", "tokenAmount": {"amount": "123456789012345678901", "decimals": 9}}
         return httpx.Response(200, json={"result": {"value": [{"account": {"data": {"parsed": {"info": info}}}}]}})
@@ -96,13 +97,55 @@ def test_ambiguous_push_response_is_not_sent_again(env):
     assert len(c.get("/api/v1/notifications", headers=headers).json()) == 1
 
 
-def test_holdings_agent_uses_owned_mints_and_rejects_partial_rpc(env, monkeypatch):
+@pytest.mark.parametrize("snapshot_ready", [True, False])
+@pytest.mark.parametrize("rpc_complete", [True, False])
+def test_holdings_rpc_and_snapshot_are_independent(env, monkeypatch, snapshot_ready, rpc_complete):
+    _, c, provider, _ = env
+    headers, _ = sign_in(c)
+    mint = "B" * 32
+    snapshot_reads = []
+    original = provider.get_universe
+
+    def get_universe():
+        snapshot_reads.append(True)
+        if not snapshot_ready:
+            raise UniverseNotReady()
+        return original()
+
+    def token_accounts(request):
+        program = json.loads(request.content)["params"][1]["programId"]
+        if program == TOKEN_PROGRAMS[1] and not rpc_complete:
+            return httpx.Response(200, json={"error": {"code": -32000}})
+        info = {"mint": mint, "tokenAmount": {"amount": "5", "decimals": 0}}
+        accounts = [{"account": {"data": {"parsed": {"info": info}}}}] if program == TOKEN_PROGRAMS[0] else []
+        return httpx.Response(200, json={"result": {"value": accounts}})
+
+    monkeypatch.setattr(provider, "get_universe", get_universe)
+    with respx.mock as router:
+        router.post().mock(side_effect=token_accounts)
+        wallet = c.get("/api/v1/wallet/holdings", headers=headers)
+        assert wallet.status_code == 200
+        result = wallet.json()
+        assert bool(result["rpc_error"]) is not rpc_complete
+        assert bool(result["snapshot_error"]) is not snapshot_ready
+        assert result["holdings"][0]["amount"] == "5"
+        assert result["holdings"][0]["pool_address"] == ("A" * 32 if snapshot_ready else None)
+        response = c.post("/api/v1/agents/from-holdings", headers=headers, json=AGENT)
+        assert snapshot_reads == [True]
+        if rpc_complete:
+            assert response.status_code == 201
+            assert response.json()["query"]["universe_filter"]["mints"] == [mint]
+        else:
+            assert response.status_code == 503
+            assert response.json()["detail"] == "wallet_rpc_unavailable"
+            assert c.get("/api/v1/agents", headers=headers).json() == []
+
+
+def test_complete_empty_wallet_cannot_create_agent(env):
     _, c, _, _ = env
     headers, _ = sign_in(c)
-    wallet = {"holdings": [{"mint": "B" * 32}], "rpc_error": None}
-    monkeypatch.setattr("surf.app.get_holdings", lambda *args: wallet)
-    response = c.post("/api/v1/agents/from-holdings", headers=headers, json=AGENT)
-    assert response.status_code == 201
-    assert response.json()["query"]["universe_filter"]["mints"] == ["B" * 32]
-    wallet["rpc_error"] = "Token-2022 unavailable"
-    assert c.post("/api/v1/agents/from-holdings", headers=headers, json=AGENT).status_code == 503
+    with respx.mock as router:
+        router.post().mock(return_value=httpx.Response(200, json={"result": {"value": []}}))
+        response = c.post("/api/v1/agents/from-holdings", headers=headers, json=AGENT)
+    assert response.status_code == 422
+    assert response.json()["detail"] == "no_token_holdings"
