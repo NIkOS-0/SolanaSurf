@@ -4,9 +4,14 @@ const config: ExpoConfig = {
   slug: "solana-surf",
   scheme: "solanasurf",
   version: "0.1.0",
+  icon: "./assets/solana-surf-icon.png",
   orientation: "portrait",
   userInterfaceStyle: "dark",
   android: {
+    adaptiveIcon: {
+      foregroundImage: "./assets/solana-surf-icon.png",
+      backgroundColor: "#000000",
+    },
     package: "com.solanasurf.app",
     ...(process.env.GOOGLE_SERVICES_JSON
       ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
