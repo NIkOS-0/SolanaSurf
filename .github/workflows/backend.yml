@@ -12,9 +12,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Check out the SHA-256 repository
+        run: |
+          git clone --no-checkout --filter=blob:none "https://github.com/$env:GITHUB_REPOSITORY.git" .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git checkout --detach $env:GITHUB_SHA
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
