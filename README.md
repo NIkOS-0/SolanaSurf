@@ -1,5 +1,7 @@
 # SolanaSerf
 
+<img src="app/assets/solana-surf-icon.png" alt="Solana Surf logo" width="96" height="96">
+
 **Always-on behavioral search agents for Solana, in your pocket.**
 
 SolanaSerf is a native Android app for Solana Seeker and other Android phones. Describe a market behavior once, or draw it with your finger, and SolanaSerf keeps watching the Solana market for it. You get a push when a new token starts matching. Sign in with your wallet via Mobile Wallet Adapter and turn on an agent that watches your own holdings for signs of distribution.
@@ -7,7 +9,7 @@ SolanaSerf is a native Android app for Solana Seeker and other Android phones. D
 > Built for the CoinGecko × Superteam **Long Tail** hackathon — track **Seeker Mobile Apps**. 🚧 Work in progress.
 
 - **Solana Seeker:** [Download the ARM64 demo APK](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.2/Solana-Surf-arm64.apk) · [Installation instructions](#install-on-seeker)
-- **Android demo:** [Watch the walkthrough](#android-demo) · [View screenshots](#screenshots)
+- **Android demo:** [Watch the walkthrough](#android-demo) · [Notification settings demo](#notification-settings-demo) · [View screenshots](#screenshots)
 - **Engine:** [`sol-core`](https://github.com/NIkOS-0/sol-core) (MIT), our open-source behavioral search library built during this hackathon
 
 ## Install on Seeker
@@ -25,6 +27,20 @@ Open Pattern studio from Explore, sketch a rising price pattern, and review the 
 ![Android screen recording of the pattern search, chart comparison, wallet sign-in, and agent controls](docs/demo/walkthrough.gif)
 
 [Full-resolution MP4 · 1 min 23 s · 720 × 1560](docs/demo/Solana-Surf-Android.mp4)
+
+## Notification settings demo
+
+Open the bell icon, tap **Notification settings**, and choose which agents can send alerts. Muted agents still record matches in the inbox. The recording opens the Android sound and vibration settings, then sends a local test notification to the notification shade.
+
+![Android recording of per-agent alerts, channel settings and a test notification](docs/demo/notification-settings.gif)
+
+[Watch the MP4 · 33 s · 720 × 1560](docs/demo/Solana-Surf-Notifications.mp4)
+
+| Agent alerts | Android channel settings | Test notification |
+| --- | --- | --- |
+| [![Agent notification switches](docs/demo/screenshots/agent-settings.png)](docs/demo/screenshots/agent-settings.png) | [![Pattern matches channel on Android](docs/demo/screenshots/android-channel.png)](docs/demo/screenshots/android-channel.png) | [![Solana Surf test alert in the notification shade](docs/demo/screenshots/android-preview.png)](docs/demo/screenshots/android-preview.png) |
+
+This recording uses the Android 15 emulator and the notification settings build from source. The downloadable demo.2 APK predates this screen. Server push on Seeker requires a configured Expo and Firebase project.
 
 ## Features
 
