@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { Buffer } from "buffer";
 import bs58 from "bs58";
 import { api, queryClient, SESSION_KEY } from "./runtime";
+import { loginSignature } from "./walletSignature";
 import { useAuth, usePreferences } from "../state/store";
 import type { Session } from "../api/types";
 export async function restoreSession() {
@@ -47,17 +48,7 @@ export async function connectWallet() {
       addresses: [account.address],
       payloads: [bytes],
     });
-    const payload = signed[0];
-    if (!payload || payload.length !== bytes.length + 64)
-      throw new Error("Unexpected wallet signature format.");
-    // MWA signed payload = original message followed by its 64-byte Ed25519 signature.
-    if (!Buffer.from(payload.slice(0, bytes.length)).equals(bytes))
-      throw new Error("The wallet signed a different message.");
-    return api.verify(
-      pubkey,
-      challenge.nonce,
-      Buffer.from(payload.slice(bytes.length)).toString("base64"),
-    );
+    return api.verify(pubkey, challenge.nonce, loginSignature(bytes, signed[0]));
   });
   await startSession(session);
 }
