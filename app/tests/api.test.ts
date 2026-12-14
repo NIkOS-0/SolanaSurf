@@ -80,3 +80,68 @@ describe("REST integration", () => {
     ).resolves.toBeUndefined();
   });
 });
+describe("password sign-in", () => {
+  it("posts credentials to /auth/login without a bearer header", async () => {
+    const session = {
+      token: "t",
+      expires_at: "2026-12-21T00:00:00+00:00",
+      pubkey: "user:tester",
+      username: "tester",
+      kind: "password",
+    };
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify(session)));
+    vi.stubGlobal("fetch", fetch);
+    const api = new ApiClient("https://api.test/api/v1", () => null);
+    await expect(api.login("tester", "1love@solana")).resolves.toEqual(session);
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://api.test/api/v1/auth/login");
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toEqual({
+      username: "tester",
+      password: "1love@solana",
+    });
+    expect(fetch.mock.calls[0]?.[1].headers.Authorization).toBeUndefined();
+  });
+  it("says the credentials are wrong instead of 'session expired'", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: "invalid_credentials" }), {
+          status: 401,
+        }),
+      ),
+    );
+    const expired = vi.fn();
+    const api = new ApiClient("https://api.test/api/v1", () => null, expired);
+    await expect(api.login("tester", "nope")).rejects.toThrow(
+      "Wrong username or password.",
+    );
+    expect(expired).not.toHaveBeenCalled();
+  });
+  it("explains the lockout after too many attempts", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: "too_many_sign_in_attempts" }), {
+          status: 429,
+        }),
+      ),
+    );
+    const api = new ApiClient("https://api.test/api/v1", () => null);
+    await expect(api.login("tester", "x")).rejects.toThrow(
+      "Too many sign-in attempts",
+    );
+  });
+  it("tells a password account that holdings need a wallet", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: "wallet_required" }), {
+          status: 409,
+        }),
+      ),
+    );
+    const api = new ApiClient("https://api.test/api/v1", () => "t");
+    await expect(api.holdings()).rejects.toThrow("Sign in with a wallet");
+  });
+});

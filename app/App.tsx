@@ -88,7 +88,7 @@ const tabs = [
   ["Search", "search-outline"],
   ["Patterns", "analytics-outline"],
   ["Agents", "pulse-outline"],
-  ["Wallet", "wallet-outline"],
+  ["Wallet", "person-circle-outline"],
 ] as const;
 function Shell() {
   const app = useApp();
@@ -245,7 +245,7 @@ function Shell() {
                 fontSize: 11,
               }}
             >
-              {page}
+              {page === "Wallet" ? "Account" : page}
             </Text>
           </Pressable>
         ))}

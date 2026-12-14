@@ -201,7 +201,14 @@ export type Health = {
     exhausted_all: boolean;
   };
 };
-export type Session = { token: string; expires_at: string; pubkey: string };
+export type Session = {
+  token: string;
+  expires_at: string;
+  /** Account id: a wallet public key, or "user:<name>" for a password account. */
+  pubkey: string;
+  username?: string;
+  kind?: "wallet" | "password";
+};
 export type AgentInput = {
   name: string;
   query: Query;

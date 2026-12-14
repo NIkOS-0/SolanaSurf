@@ -15,11 +15,11 @@ from sol_core.compiler.llm import llm_from_env
 from sol_core.data.coingecko import provider_from_env
 from sol_core.errors import ProviderError, BudgetExhausted, UniverseNotReady
 from sol_core.dsl.schema import query_json_schema
-from .auth import Auth, iso, token_hash
+from .auth import PASSWORD_PREFIX, Auth, iso, token_hash
 from .agents import Agents, agent_out
 from .holdings import get_holdings, get_token_balances
 from .limits import RequestLimit
-from .models import NonceIn, VerifyIn, AgentIn, AgentPatch, DeviceIn
+from .models import NonceIn, VerifyIn, LoginIn, AgentIn, AgentPatch, DeviceIn
 from .store import Store
 from .scheduler import Scheduler
 from .push import Push
@@ -135,6 +135,15 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
     def verify(req: VerifyIn):
         return auth.verify(req)
 
+    @app.post("/api/v1/auth/login", dependencies=[Depends(limit_ip)])
+    def login(req: LoginIn):
+        return auth.login(req.username, req.password)
+
+    def wallet_owner(user=Depends(owner)):
+        if user.startswith(PASSWORD_PREFIX):
+            raise HTTPException(409, "wallet_required")
+        return user
+
     @app.delete("/api/v1/auth/session", status_code=204)
     def logout(authorization: str = Header(), user=Depends(owner)):
         with store.transaction() as db:
@@ -167,11 +176,11 @@ def create_app(deps=None, db_path=None, run_worker=True, clock=time.time):
         return [{**r, "at": iso(r["at"]), "result": json.loads(r["result"]) if r["result"] else None} for r in rows]
 
     @app.get("/api/v1/wallet/holdings")
-    def holdings(user=Depends(owner)):
+    def holdings(user=Depends(wallet_owner)):
         return get_holdings(user, rpc_url, deps.provider)
 
     @app.post("/api/v1/agents/from-holdings", status_code=201)
-    def from_holdings(req: AgentIn, user=Depends(owner)):
+    def from_holdings(req: AgentIn, user=Depends(wallet_owner)):
         amounts, rpc_error = get_token_balances(user, rpc_url)
         if rpc_error:
             raise HTTPException(503, "wallet_rpc_unavailable")

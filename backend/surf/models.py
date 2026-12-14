@@ -22,6 +22,11 @@ class NonceIn(Strict):
         return value
 
 
+class LoginIn(Strict):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=128)
+
+
 class VerifyIn(NonceIn):
     nonce: str = Field(min_length=16, max_length=128)
     signature: str = Field(max_length=200)

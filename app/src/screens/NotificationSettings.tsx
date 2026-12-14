@@ -142,7 +142,7 @@ export function NotificationSettings() {
           </>
         ) : (
           <>
-            <T muted>Connect your wallet to manage match alerts.</T>
+            <T muted>Sign in to manage match alerts.</T>
             <Button title="Connect wallet" onPress={() => go("Wallet")} />
           </>
         )}
