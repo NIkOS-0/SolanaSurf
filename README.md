@@ -3,7 +3,7 @@
 
 Draw a price pattern or describe a market condition, compare matching Solana pools, and save your search as a monitoring agent. Solana Surf is a native Android app for Solana Seeker and other Android phones.
 
-[Download the ARM64 demo APK](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.3/Solana-Surf-arm64.apk) · [Install on Seeker](#install-on-seeker) · [Watch the walkthrough](#android-demo) · [Notification settings](#notification-settings-demo) · [Screenshots](#screenshots)
+[Download the ARM64 demo APK](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.5/Solana-Surf-Demo5-arm64.apk) · [Install on Seeker](#install-on-seeker) · [Watch the walkthrough](#android-demo) · [Notification settings](#notification-settings-demo) · [Screenshots](#screenshots)
 
 **Demo 3 requires a computer, USB and a compatible Solana wallet.** The recordings use the same APK available above, Solana Mobile Fake Wallet and a recorded CoinGecko snapshot on an Android 15 emulator.
 
