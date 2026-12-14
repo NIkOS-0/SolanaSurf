@@ -3,9 +3,9 @@
 
 Draw a price pattern or describe a market condition, compare matching Solana pools, and save your search as a monitoring agent. Solana Surf is a native Android app for Solana Seeker and other Android phones.
 
-[Download the ARM64 demo APK](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.5/Solana-Surf-Demo5-arm64.apk) · [Install on Seeker](#install-on-seeker) · [Watch the walkthrough](#android-demo) · [Notification settings](#notification-settings-demo) · [Screenshots](#screenshots)
+[Download the ARM64 demo APK](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/Solana-Surf-Demo6-arm64.apk) · [Install on Seeker](#install-on-seeker) · [Watch the walkthrough](#android-demo) · [Notification settings](#notification-settings-demo) · [Screenshots](#screenshots)
 
-**Demo 3 requires a computer, USB and a compatible Solana wallet.** The recordings use the same APK available above, Solana Mobile Fake Wallet and a recorded CoinGecko snapshot on an Android 15 emulator.
+**Try it on Android.** Demo 6 connects to the hosted Surf backend over HTTPS. Sign in with the test account to search live CoinGecko data and create agents, or connect a compatible Solana wallet to see holdings. The walkthroughs below were recorded with Demo 3 and a recorded market snapshot on an Android 15 emulator.
 
 ## Screenshots
 
@@ -52,11 +52,15 @@ Open the bell, choose **Notification settings** and switch alerts on or off for 
 
 ## Install on Seeker
 
-1. Open the APK download link above on your Seeker. Open the downloaded file and tap **Install**. If Android prompts you, allow your browser or file manager to install this app.
-2. Start the [demo backend on your computer](docs/SETUP.md#try-a-search-without-service-credentials). This build connects to `http://127.0.0.1:8000/api/v1`.
-3. Enable USB debugging on the Seeker, connect it to the computer and accept the debugging prompt. Run `adb reverse tcp:8000 tcp:8000` on the computer. Keep USB connected. Open Solana Surf, tap **Connect wallet**, and sign the login message. Select **Search** and tap **Draw a pattern**.
+1. Download the ARM64 APK above on your Seeker or other ARM64 Android phone. Tap **Install**, or **Update** if Demo 5 is installed.
+2. Open **Account**. The backend address is `https://45-80-208-88.sslip.io/api/v1`.
+3. Sign in, then open **Search** to describe a condition, draw a pattern or choose one from the library. Review the matches or save the search as an agent.
 
-The demo uses development signing and was tested on an Android 15 ARM64 emulator. The [release notes](https://github.com/NIkOS-0/SolanaSurf/releases/tag/v0.1.0-demo.3) include the APK checksum.
+### Test account
+
+Enter `tester` and the password provided with the judging materials. For wallet holdings, choose **Connect wallet** and sign the one-time login message in a compatible Android wallet.
+
+Demo 6 uses the same development signing certificate as Demo 5. The [release notes](https://github.com/NIkOS-0/SolanaSurf/releases/tag/v0.1.0-demo.6) include the APK checksum.
 
 ## Features
 
