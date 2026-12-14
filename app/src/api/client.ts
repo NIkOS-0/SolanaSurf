@@ -23,7 +23,7 @@ export class ApiError extends Error {
   }
 }
 const messages: Record<number, string> = {
-  401: "Your session expired. Connect your wallet again.",
+  401: "Your session expired. Sign in again.",
   404: "This item is no longer available.",
   409: "The agent limit has been reached. Remove an agent and try again.",
   422: "Check your conditions and try again.",
@@ -64,13 +64,33 @@ export class ApiClient {
         signal: controller.signal,
       });
       if (!r.ok) {
-        if (r.status === 401 && token === this.getToken()) this.unauthorized();
+        const signIn = path === "/auth/login";
+        if (r.status === 401 && !signIn && token === this.getToken())
+          this.unauthorized();
         let message =
           messages[r.status] ?? "The request could not be completed.";
+        const detail =
+          signIn || r.status === 409
+            ? (
+                (await r
+                  .clone()
+                  .json()
+                  .catch(() => null)) as { detail?: string } | null
+              )?.detail
+            : undefined;
+        if (signIn && r.status === 401) message = "Wrong username or password.";
+        if (detail === "too_many_sign_in_attempts")
+          message = "Too many sign-in attempts. Wait 15 minutes and try again.";
+        if (detail === "wallet_required")
+          message = "Sign in with a wallet to see token holdings.";
         if (r.status === 409 && path === "/devices")
           message =
             "This phone is linked to another wallet. Disable push in that wallet first.";
-        if (r.status === 429 && r.headers.has("Retry-After"))
+        if (
+          r.status === 429 &&
+          r.headers.has("Retry-After") &&
+          detail !== "too_many_sign_in_attempts"
+        )
           message = "Too many requests. Please wait a minute and try again.";
         if (
           path === "/agents/from-holdings" &&
@@ -126,6 +146,8 @@ export class ApiClient {
     );
   verify = (pubkey: string, nonce: string, signature: string) =>
     this.request<Session>("/auth/verify", "POST", { pubkey, nonce, signature });
+  login = (username: string, password: string) =>
+    this.request<Session>("/auth/login", "POST", { username, password });
   agents = () => this.request<Agent[]>("/agents");
   createAgent = (input: AgentInput, holdings = false) =>
     this.request<Agent>(

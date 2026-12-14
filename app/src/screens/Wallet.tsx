@@ -3,7 +3,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../services/runtime";
-import { connectWallet, disconnectWallet } from "../services/wallet";
+import {
+  connectWallet,
+  disconnectWallet,
+  signInWithPassword,
+} from "../services/wallet";
 import { useApp, useAuth } from "../state/store";
 import { date, percent } from "../domain/format";
 import {
@@ -12,6 +16,7 @@ import {
   Disclosure,
   color,
   ErrorBox,
+  Input,
   Loading,
   Page,
   T,
@@ -22,21 +27,34 @@ import { SignInRequired } from "./Agents";
 export function WalletScreen() {
   const session = useAuth((s) => s.session),
     app = useApp();
+  const [username, setUsername] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const connect = useMutation({ mutationFn: connectWallet }),
+    login = useMutation({
+      mutationFn: () => signInWithPassword(username, password),
+      onSuccess: () => setPassword(""),
+    }),
     disconnect = useMutation({ mutationFn: disconnectWallet });
+  const isWallet = !!session && session.kind !== "password";
   const holdings = useQuery({
     queryKey: ["private", session?.pubkey, "holdings"],
     queryFn: api.holdings,
-    enabled: !!session,
+    enabled: isWallet,
   });
+  const account =
+    session?.kind === "password"
+      ? (session.username ?? session.pubkey.replace(/^user:/, ""))
+      : session
+        ? `${session.pubkey.slice(0, 6)}…${session.pubkey.slice(-6)}`
+        : "";
   return (
     <Page>
       <Title
-        title="Wallet"
+        title="Account"
         sub={
           session
             ? "Manage your holdings and alerts."
-            : "Sign a message in your wallet to connect."
+            : "Sign in with your username and password."
         }
       />
       <Card>
@@ -52,22 +70,26 @@ export function WalletScreen() {
                   backgroundColor: "#233C33",
                 }}
               >
-                <Ionicons name="wallet-outline" color={color.mint} size={24} />
+                <Ionicons
+                  name={isWallet ? "wallet-outline" : "person-outline"}
+                  color={color.mint}
+                  size={24}
+                />
               </View>
               <View style={{ flex: 1 }}>
-                <T muted>Connected account</T>
-                <Text style={styles.h2}>
-                  {session.pubkey.slice(0, 6)}…{session.pubkey.slice(-6)}
-                </Text>
+                <T muted>{isWallet ? "Connected wallet" : "Signed in as"}</T>
+                <Text style={styles.h2}>{account}</Text>
               </View>
             </View>
             <Disclosure title="Account details">
-              <Text selectable style={styles.muted}>
-                {session.pubkey}
-              </Text>
+              {isWallet && (
+                <Text selectable style={styles.muted}>
+                  {session.pubkey}
+                </Text>
+              )}
               <T muted>Session expires {date(session.expires_at)}</T>
               <Button
-                title="Disconnect wallet"
+                title={isWallet ? "Disconnect wallet" : "Sign out"}
                 secondary
                 busy={disconnect.isPending}
                 onPress={() => disconnect.mutate()}
@@ -76,22 +98,58 @@ export function WalletScreen() {
           </>
         ) : (
           <>
-            <T muted>Use an MWA-compatible wallet on your Seeker.</T>
+            <Input
+              placeholder="Username"
+              value={username}
+              onChangeText={setUsername}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="username"
+              textContentType="username"
+              accessibilityLabel="Username"
+            />
+            <Input
+              placeholder="Password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="password"
+              textContentType="password"
+              accessibilityLabel="Password"
+              onSubmitEditing={() => login.mutate()}
+            />
             <Button
-              title="Connect wallet →"
+              title="Sign in →"
+              busy={login.isPending}
+              disabled={!username.trim() || !password}
+              onPress={() => login.mutate()}
+            />
+            <T muted>Or use an MWA-compatible wallet on your Seeker.</T>
+            <Button
+              title="Connect wallet"
+              secondary
               busy={connect.isPending}
               onPress={() => connect.mutate()}
             />
           </>
         )}
-        <ErrorBox error={connect.error || disconnect.error} />
+        <ErrorBox error={login.error || connect.error || disconnect.error} />
       </Card>
       <Button
         title="Notification settings"
         secondary
         onPress={() => app.go("NotificationSettings")}
       />
-      {session && (
+      {session && !isWallet && (
+        <Card>
+          <T muted>
+            Token holdings and holdings agents need a wallet sign-in. Search,
+            agents and alerts work with this account.
+          </T>
+        </Card>
+      )}
+      {isWallet && (
         <>
           <Text style={styles.h2}>Your tokens</Text>
           <Button

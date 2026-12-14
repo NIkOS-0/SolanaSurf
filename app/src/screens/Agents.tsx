@@ -27,9 +27,9 @@ export function SignInRequired() {
   const app = useApp();
   return (
     <Card>
-      <Text style={styles.h2}>Connect your wallet</Text>
+      <Text style={styles.h2}>Sign in</Text>
       <T muted>Sign in to search pools, save agents and receive alerts.</T>
-      <Button title="Connect wallet" onPress={() => app.go("Wallet")} />
+      <Button title="Sign in" onPress={() => app.go("Wallet")} />
     </Card>
   );
 }

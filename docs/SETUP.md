@@ -35,6 +35,19 @@ Open `http://127.0.0.1:8000/docs` for the API. Use `/livez` for a public process
 
 The server accepts 30 Core requests per wallet per rolling minute. Core and sign-in requests share a limit of 120 per IP per minute. A rate-limited response includes `Retry-After` in seconds. Configure Uvicorn to trust forwarded client addresses only from your HTTPS proxy.
 
+## Username and password accounts
+
+Besides wallet sign-in, the app accepts accounts with a username and password. There is no public sign-up: the operator creates them on the server. The command asks for the password twice and stores only a salted scrypt hash in `SURF_DB`:
+
+```sh
+python -m surf.users add tester              # local
+docker exec -it surf-api python -m surf.users add tester   # hosted container
+python -m surf.users list
+python -m surf.users remove tester           # also ends its sessions
+```
+
+Usernames are 3–32 characters (`a-z 0-9 _ . -`, case-insensitive); passwords are 8–128 characters. Running `add` again for an existing name resets its password. In the app, open **Account** and sign in with the form. `POST /api/v1/auth/login` with `{"username","password"}` returns the same session as wallet sign-in, with `kind: "password"` and the account id `user:<name>`. Five wrong passwords lock the name for 15 minutes (HTTP 429). Search, agents and alerts work for password accounts; wallet holdings and holdings agents answer `409 wallet_required`.
+
 ## Hosted backend
 
 Build with `docker build -t solana-surf-api backend` from the repository root. Deploy one container behind HTTPS with a persistent writable volume at `/data` (UID 10001). Supply `COINGECKO_API_KEY` as a server secret and set `SURF_AUTH_DOMAIN` and `SURF_AUTH_URI` to the public host and HTTPS origin. The container reads `PORT` (default 8000). Check `/livez`, then verify the signed-in health response and a search before distributing an APK.

@@ -8,6 +8,11 @@ from fastapi import HTTPException
 from nacl.signing import VerifyKey
 from nacl.exceptions import BadSignatureError
 
+from .passwords import DUMMY_HASH, verify_password
+
+LOCKOUT_FAILURES, LOCKOUT_WINDOW_S = 5, 15 * 60
+PASSWORD_PREFIX = "user:"
+
 
 def iso(ts):
     return datetime.fromtimestamp(ts, UTC).isoformat() if ts is not None else None
@@ -54,7 +59,30 @@ class Auth:
             expires = now + 7 * 86400
             db.execute("DELETE FROM sessions WHERE expires < ?", (now,))
             db.execute("INSERT INTO sessions VALUES(?,?,?)", (token_hash(token), req.pubkey, expires))
-        return {"token": token, "expires_at": iso(expires), "pubkey": req.pubkey}
+        return {"token": token, "expires_at": iso(expires), "pubkey": req.pubkey, "kind": "wallet"}
+
+    def login(self, username, password):
+        """Username/password sign-in. The account id is "user:<name>", so it never collides with a wallet key."""
+        now, name = self.clock(), username.strip().lower()
+        with self.store.transaction() as db:
+            db.execute("DELETE FROM login_failures WHERE at < ?", (now - LOCKOUT_WINDOW_S,))
+            fails = db.execute("SELECT count(*) FROM login_failures WHERE username=?", (name,)).fetchone()[0]
+            if fails >= LOCKOUT_FAILURES:
+                raise HTTPException(429, "too_many_sign_in_attempts")
+            row = db.execute("SELECT password_hash FROM users WHERE username=?", (name,)).fetchone()
+        ok = verify_password(password, row["password_hash"] if row else DUMMY_HASH) and row is not None
+        if not ok:
+            with self.store.transaction() as db:  # committed before raising: the context rolls back on exceptions
+                db.execute("INSERT INTO login_failures VALUES(?,?)", (name, now))
+            raise HTTPException(401, "invalid_credentials")
+        with self.store.transaction() as db:
+            db.execute("DELETE FROM login_failures WHERE username=?", (name,))
+            token = secrets.token_urlsafe(32)
+            expires = now + 7 * 86400
+            db.execute("DELETE FROM sessions WHERE expires < ?", (now,))
+            db.execute("INSERT INTO sessions VALUES(?,?,?)", (token_hash(token), PASSWORD_PREFIX + name, expires))
+        return {"token": token, "expires_at": iso(expires), "pubkey": PASSWORD_PREFIX + name, "username": name,
+                "kind": "password"}
 
     def owner(self, authorization):
         if not authorization or not authorization.startswith("Bearer "):

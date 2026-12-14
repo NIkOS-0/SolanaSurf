@@ -13,6 +13,9 @@ class Store:
             PRAGMA foreign_keys=ON;
             CREATE TABLE IF NOT EXISTS nonces(nonce TEXT PRIMARY KEY, pubkey TEXT, message TEXT, expires REAL);
             CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, pubkey TEXT, expires REAL);
+            CREATE TABLE IF NOT EXISTS users(username TEXT PRIMARY KEY, password_hash TEXT NOT NULL, created REAL);
+            CREATE TABLE IF NOT EXISTS login_failures(username TEXT, at REAL);
+            CREATE INDEX IF NOT EXISTS login_failures_user ON login_failures(username, at);
             CREATE TABLE IF NOT EXISTS agents(
                 id TEXT PRIMARY KEY, owner TEXT NOT NULL, name TEXT NOT NULL, query TEXT NOT NULL,
                 interval_min INTEGER NOT NULL, cooldown_min INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1,

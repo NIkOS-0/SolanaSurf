@@ -59,10 +59,21 @@ export async function connectWallet() {
       Buffer.from(payload.slice(bytes.length)).toString("base64"),
     );
   });
-  await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
+  await startSession(session);
+}
+async function startSession(session: Session) {
+  if (Platform.OS !== "web")
+    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
   queryClient.removeQueries({ queryKey: ["private"] });
   useAuth.getState().setSession(session);
 }
+/** Username/password account created by the operator (`python -m surf.users add`). */
+export async function signInWithPassword(username: string, password: string) {
+  if (!username.trim() || !password)
+    throw new Error("Enter your username and password.");
+  await startSession(await api.login(username.trim(), password));
+}
+/** Ends either kind of session (wallet or password). */
 export async function disconnectWallet() {
   const token =
     Platform.OS === "web"
