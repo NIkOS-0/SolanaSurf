@@ -3,6 +3,10 @@
 
 Draw a price pattern or describe a market condition, compare matching Solana pools, and save your search as a monitoring agent. Solana Surf is a native Android app for Solana Seeker and other Android phones.
 
+[![Solana Surf on Seeker: draw a price pattern, compare matching pools and create a monitoring agent](docs/demo/solana-surf-launch.webp)](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/solana-scope-surf-launch.mp4)
+
+[Download the launch film with sound (MP4, 34 seconds, 1080p60)](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/solana-scope-surf-launch.mp4)
+
 **[Download Demo 6 for Android (ARM64 APK)](https://github.com/NIkOS-0/SolanaSurf/releases/download/v0.1.0-demo.6/Solana-Surf-Demo6-arm64.apk)** · [Release notes for v0.1.0-demo.6](https://github.com/NIkOS-0/SolanaSurf/releases/tag/v0.1.0-demo.6) · [Install on Seeker](#install-on-seeker)
 
 [Watch the walkthrough](#android-demo) · [Notification settings](#notification-settings-demo) · [Screenshots](#screenshots)
